@@ -1,12 +1,12 @@
 'use client';
 
 import { useEffect } from 'react';
-import { GovBanner, GovButton } from '@gov-design-system-ce/react';
+import { GovBanner } from '@gov-design-system-ce/react';
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import { useTranslations } from 'next-intl';
 
-import { FaqSection } from '@/components/faq/FaqSection';
+// import { FaqSection } from '@/components/faq/FaqSection';
 import { FormSection } from '@/components/formSection/FormSection';
 import { InfoSection } from '@/components/infoSection/InfoSection';
 import { GovIcon } from '@/components/shared/GovIcon';
@@ -58,11 +58,6 @@ export default function Home() {
           foreground="icon"
           headline={<h3>{t('Banner.Headline')}</h3>}
           icon={<GovIcon name="logo-lion-white" />}
-          button={
-            <GovButton color="secondary" size="l" type="solid">
-              {t('Banner.Button')}
-            </GovButton>
-          }
         >
           <p>{t('Banner.Description')}</p>
         </GovBanner>
@@ -70,14 +65,19 @@ export default function Home() {
           <GovIcon name="lightbulb-fill" slot="icon" />
           <p>
             {t('Message.Content')}&nbsp;
-            <a href="" className="underline">
+            <a
+              href="https://data.gov.cz/popis-dat/"
+              className="underline"
+              target="_blank"
+            >
               {t('Message.Link')}
             </a>
           </p>
         </section>
         <FormSection />
         <InfoSection />
-        <FaqSection />
+        {/* TODO: odstranit komentář jak bude FAQ sekce naplněná daty */}
+        {/* <FaqSection /> */}
       </div>
       <main></main>
     </div>

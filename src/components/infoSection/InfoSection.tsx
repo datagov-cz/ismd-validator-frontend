@@ -12,24 +12,28 @@ const tiles = [
     iconType: 'components' as const,
     titleKey: 'Item1.Title',
     textKey: 'Item1.Description',
+    link: 'https://data.gov.cz/popis-dat/',
   },
   {
     icon: 'portal',
     iconType: 'complex' as const,
     titleKey: 'Item2.Title',
     textKey: 'Item2.Description',
+    link: '/popisujeme',
   },
   {
     icon: 'info-list',
     iconType: 'complex' as const,
     titleKey: 'Item3.Title',
     textKey: 'Item3.Description',
+    link: 'https://data.gov.cz/ofn/',
   },
   {
     icon: 'portal',
     iconType: 'complex' as const,
     titleKey: 'Item4.Title',
     textKey: 'Item4.Description',
+    link: 'https://data.gov.cz/',
   },
 ];
 
@@ -40,11 +44,12 @@ export const InfoSection = () => {
     <section className="space-y-6">
       <SectionHeading>{t('Headline')}</SectionHeading>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-6">
-        {tiles.map(({ icon, iconType, titleKey, textKey }) => (
+        {tiles.map(({ icon, iconType, titleKey, textKey, link }) => (
           <GovTile
             key={titleKey}
             orientation="horizontal"
-            href="#"
+            href={link}
+            target="_blank"
             icon={<GovIcon name={icon} type={iconType} />}
             title={<h3>{t(titleKey)}</h3>}
           >

@@ -12,7 +12,7 @@ export const NavItems = () => {
 
   return (
     <>
-      <NavItem href="">{t('Nav.Link1')}</NavItem>
+      <NavItem href="/popisujeme">{t('Nav.Link1')}</NavItem>
       <NavItem href="/validujeme/swagger-ui/index.html">
         {t('Nav.Link2')}
       </NavItem>
