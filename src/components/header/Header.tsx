@@ -30,7 +30,7 @@ export const Header = ({ isGated: isGatedProp }: Props = {}) => {
       <header className="bg-white py-3 z-50">
         <section className="mx-auto max-w-desktop px-5 flex items-center">
           <a
-            href="./"
+            href=""
             className="h-12 no-underline flex items-center text-blue-primary font-medium gap-2"
           >
             <GovIcon name="logo-lion" slot="icon-start" className="!size-10" />
@@ -46,7 +46,7 @@ export const Header = ({ isGated: isGatedProp }: Props = {}) => {
       <header className="bg-white py-3 z-50 transition-colors duration-300">
         <section className="mx-auto max-w-desktop px-5 flex justify-between items-center gap-x-4">
           <a
-            href="./"
+            href=""
             className="h-12 no-underline! flex items-center text-blue-primary font-medium gap-2"
           >
             <GovIcon name="logo-lion" slot="icon-start" className="!size-10" />

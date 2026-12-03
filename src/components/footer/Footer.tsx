@@ -67,12 +67,22 @@ export const Footer = ({ isGated = false }: Props) => {
             <FooterColumn title={t('LinkColumn.Title')}>
               <ul className="space-y-3 pl-0!">
                 <li className="before:content-none!">
-                  <GovLink href="#" size="s" className="[&_span]:text-link!">
+                  <GovLink
+                    href="https://data.gov.cz"
+                    size="s"
+                    className="[&_span]:text-link!"
+                    target="_blank"
+                  >
                     {t('LinkColumn.Link1')}
                   </GovLink>
                 </li>
                 <li className="before:content-none!">
-                  <GovLink href="#" size="s" className="[&_span]:text-link!">
+                  <GovLink
+                    href="https://data.gov.cz/popis-dat/"
+                    size="s"
+                    className="[&_span]:text-link!"
+                    target="_blank"
+                  >
                     {t('LinkColumn.Link2')}
                   </GovLink>
                 </li>
