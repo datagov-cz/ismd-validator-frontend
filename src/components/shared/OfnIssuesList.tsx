@@ -1,8 +1,10 @@
 import { GovChip } from '@gov-design-system-ce/react';
 import { useTranslations } from 'next-intl';
 
-import type { ConformanceIssueDto } from '@/api/generated';
-import { ConformanceIssueKind } from '@/api/generated';
+import {
+  ConformanceIssueKind,
+  type ConformanceIssueDto,
+} from '@/lib/ofnConformance';
 
 interface Props {
   issues: ConformanceIssueDto[];
