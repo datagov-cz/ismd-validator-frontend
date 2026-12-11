@@ -7,10 +7,10 @@ import {
 } from '@gov-design-system-ce/react';
 import { useTranslations } from 'next-intl';
 
-import { ValidationResultsDto } from '@/api/generated';
-import { ConformanceIssueDto } from '@/api/generated';
+import type { ValidationResultsDto } from '@/api/generated';
 import { GovIcon } from '@/components/shared/GovIcon';
 import { OfnIssuesList } from '@/components/shared/OfnIssuesList';
+import type { ConformanceIssueDto } from '@/lib/ofnConformance';
 
 interface InfoBarProps {
   status: 'success' | 'warning' | 'error';
