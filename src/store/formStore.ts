@@ -1,8 +1,8 @@
 /* eslint-disable no-unused-vars */
 import { create } from 'zustand';
 
-import { ConversionResultDto } from '@/lib/ofnConformance';
 import { ConversionType, SSPDictionaryType, StatusType } from '@/lib/appTypes';
+import { ConversionResultDto } from '@/lib/ofnConformance';
 
 type FormStoreType = {
   files: File[];

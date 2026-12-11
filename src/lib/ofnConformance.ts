@@ -1,4 +1,5 @@
 import axios from 'axios';
+
 import type { ConversionResponseDto } from '@/api/generated';
 
 export const ConformanceIssueKind = {
@@ -9,11 +10,11 @@ export const ConformanceIssueKind = {
   VOCABULARY_INVALID: 'VOCABULARY_INVALID',
 } as const;
 
-export type ConformanceIssueKind =
+export type ConformanceIssueKindValue =
   (typeof ConformanceIssueKind)[keyof typeof ConformanceIssueKind];
 
 export interface ConformanceIssueDto {
-  kind?: ConformanceIssueKind;
+  kind?: ConformanceIssueKindValue;
   conceptIri?: string;
   location?: string;
   message?: string;
