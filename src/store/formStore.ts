@@ -2,7 +2,7 @@
 import { create } from 'zustand';
 
 import { ConversionType, SSPDictionaryType, StatusType } from '@/lib/appTypes';
-import type { ConversionResponseWithConformanceIssues } from '@/lib/ofnConformance';
+import { ConversionResultDto } from '@/lib/ofnConformance';
 
 type FormStoreType = {
   files: File[];
@@ -10,7 +10,7 @@ type FormStoreType = {
   urlError?: string;
   fileError?: string;
   dictionaryStatus: StatusType | null;
-  conversionResponse: ConversionResponseWithConformanceIssues | null;
+  conversionResponse: ConversionResultDto | null;
   sspDictionary: SSPDictionaryType | null;
   typeOfConversion: ConversionType;
   dictionaryName: string | null;
@@ -22,7 +22,7 @@ type FormStoreActions = {
   removeFile: (file: File) => void;
   setUrl: (url?: string) => void;
   setUrlError: (error?: string) => void;
-  setConversionResponse: (response: ConversionResponseWithConformanceIssues) => void;
+  setConversionResponse: (response: ConversionResultDto) => void;
   setDictionaryStatus: (status: StatusType | null) => void;
   setSspDictionary: (sspDictionary: SSPDictionaryType | null) => void;
   setTypeOfConversion: (type: ConversionType) => void;

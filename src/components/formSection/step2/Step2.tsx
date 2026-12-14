@@ -122,6 +122,13 @@ export const Step2 = () => {
         setConversionError(errorMessage);
         setDictionaryStatus({ status: 'Error', message: errorMessage });
       }
+
+      setDictionaryStatus({
+        status: allValidationsInformative ? 'Warning' : 'Success',
+        message: 'File converted successfully',
+      });
+      setConversionResponse(data);
+      hasValidatedRef.current = true;
     };
 
     const commonParams = {
