@@ -23,11 +23,11 @@ const getConceptLabel = (iri: string) => {
 export const OfnIssuesList = ({ issues }: Props) => {
   const t = useTranslations('OfnConformance.Kinds');
   const kindLabels = {
-    [CONFORMANCE_ISSUE_KIND.VALUE_DROPPED]: t('VALUE_DROPPED'),
-    [CONFORMANCE_ISSUE_KIND.CONCEPT_EXCLUDED]: t('CONCEPT_EXCLUDED'),
-    [CONFORMANCE_ISSUE_KIND.REFERENCE_REMOVED]: t('REFERENCE_REMOVED'),
-    [CONFORMANCE_ISSUE_KIND.EXTERNAL_CONCEPT]: t('EXTERNAL_CONCEPT'),
-    [CONFORMANCE_ISSUE_KIND.VOCABULARY_INVALID]: t('VOCABULARY_INVALID'),
+    [ConformanceIssueKind.VALUE_DROPPED]: t('VALUE_DROPPED'),
+    [ConformanceIssueKind.CONCEPT_EXCLUDED]: t('CONCEPT_EXCLUDED'),
+    [ConformanceIssueKind.REFERENCE_REMOVED]: t('REFERENCE_REMOVED'),
+    [ConformanceIssueKind.EXTERNAL_CONCEPT]: t('EXTERNAL_CONCEPT'),
+    [ConformanceIssueKind.VOCABULARY_INVALID]: t('VOCABULARY_INVALID'),
   };
   const groups = new Map<string | null, ConformanceIssueDto[]>();
 
