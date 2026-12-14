@@ -18,11 +18,6 @@ export interface ValidationRequestDto {
   iri?: string;
 }
 
-export interface NkdResource {
-  iri?: string;
-  prefLabel?: string;
-}
-
 export interface ValidationReportDto {
   results?: ValidationResult[];
   timestamp?: string;
@@ -47,51 +42,10 @@ export interface ValidationResult {
   focusNodeUri?: string;
   resultPathUri?: string;
   value?: string;
-  nkdResource?: NkdResource;
   focusNodeName?: string;
   warning?: boolean;
   info?: boolean;
   error?: boolean;
-}
-
-export type ApiResponseDtoConversionResponseDtoErrorCode =
-  (typeof ApiResponseDtoConversionResponseDtoErrorCode)[keyof typeof ApiResponseDtoConversionResponseDtoErrorCode];
-
-// eslint-disable-next-line @typescript-eslint/no-redeclare
-export const ApiResponseDtoConversionResponseDtoErrorCode = {
-  MALFORMED_REQUEST: 'MALFORMED_REQUEST',
-  MISSING_PARAMETER: 'MISSING_PARAMETER',
-  INVALID_PARAMETER: 'INVALID_PARAMETER',
-  REQUEST_VALIDATION_FAILED: 'REQUEST_VALIDATION_FAILED',
-  INVALID_ARGUMENT: 'INVALID_ARGUMENT',
-  UNSUPPORTED_MEDIA_TYPE: 'UNSUPPORTED_MEDIA_TYPE',
-  INTERNAL_ERROR: 'INTERNAL_ERROR',
-  IO_ERROR: 'IO_ERROR',
-  UPLOAD_FILE_MISSING: 'UPLOAD_FILE_MISSING',
-  UPLOAD_FILE_TOO_LARGE: 'UPLOAD_FILE_TOO_LARGE',
-  UPLOAD_SOURCE_AMBIGUOUS: 'UPLOAD_SOURCE_AMBIGUOUS',
-  UPLOAD_MULTIPLE_FILES: 'UPLOAD_MULTIPLE_FILES',
-  UPLOAD_FILE_INVALID: 'UPLOAD_FILE_INVALID',
-  UPLOAD_DATA_EMPTY: 'UPLOAD_DATA_EMPTY',
-  UPLOAD_URL_REJECTED: 'UPLOAD_URL_REJECTED',
-  UNSUPPORTED_FORMAT: 'UNSUPPORTED_FORMAT',
-  RDF_FORMAT_INVALID: 'RDF_FORMAT_INVALID',
-  FILE_PARSE_FAILED: 'FILE_PARSE_FAILED',
-  EXCEL_READ_FAILED: 'EXCEL_READ_FAILED',
-  VOCABULARY_NAME_MISSING: 'VOCABULARY_NAME_MISSING',
-  VOCABULARY_OFN_NONCONFORMANT: 'VOCABULARY_OFN_NONCONFORMANT',
-  CONVERSION_FAILED: 'CONVERSION_FAILED',
-  EXPORT_FAILED: 'EXPORT_FAILED',
-  VALIDATION_FAILED: 'VALIDATION_FAILED',
-  VALIDATION_REPORT_HAS_ERRORS: 'VALIDATION_REPORT_HAS_ERRORS',
-  VALIDATION_CONFIGURATION_ERROR: 'VALIDATION_CONFIGURATION_ERROR',
-} as const;
-
-export interface ApiResponseDtoConversionResponseDto {
-  data?: ConversionResponseDto;
-  message?: string;
-  success?: boolean;
-  errorCode?: ApiResponseDtoConversionResponseDtoErrorCode;
 }
 
 export type ConceptValidationDtoViolations = {
@@ -103,31 +57,12 @@ export interface ConceptValidationDto {
   violations?: ConceptValidationDtoViolations;
 }
 
-export interface ConformanceIssueDto {
-  kind?: ConformanceIssueKind;
-  conceptIri?: string;
-  location?: string;
-  message?: string;
-}
-
-export type ConformanceIssueKind =
-  (typeof ConformanceIssueKind)[keyof typeof ConformanceIssueKind];
-
-// eslint-disable-next-line @typescript-eslint/no-redeclare
-export const ConformanceIssueKind = {
-  VALUE_DROPPED: 'VALUE_DROPPED',
-  CONCEPT_EXCLUDED: 'CONCEPT_EXCLUDED',
-  REFERENCE_REMOVED: 'REFERENCE_REMOVED',
-  EXTERNAL_CONCEPT: 'EXTERNAL_CONCEPT',
-  VOCABULARY_INVALID: 'VOCABULARY_INVALID',
-} as const;
-
 export interface ConversionResponseDto {
   output?: string;
+  errorMessage?: string;
   validationResults?: ValidationResultsDto;
   validationReport?: DetailedValidationReportDto;
   ontologyData?: string;
-  conformanceIssues?: ConformanceIssueDto[];
 }
 
 export type DetailedValidationReportDtoValidation = {
@@ -166,10 +101,6 @@ export interface ValidationResultsDto {
   severityGroups?: SeverityGroupDto[];
 }
 
-export interface DetailedReportCsvRequestDto {
-  detailedReport?: DetailedValidationReportDto;
-}
-
 export type ValidateRdfBody = {
   file: Blob;
 };
@@ -192,6 +123,10 @@ export type ConvertFileBody = {
 
 export type DownloadDetailedValidationReportCSVParams = {
   filename?: string;
+};
+
+export type DownloadDetailedValidationReportCSVBody = {
+  detailedReport: DetailedValidationReportDto;
 };
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
@@ -374,7 +309,7 @@ export const convertSSPFromIRI = (
   options?: SecondParameter<typeof axiosInstance>,
   signal?: AbortSignal,
 ) => {
-  return axiosInstance<ApiResponseDtoConversionResponseDto>(
+  return axiosInstance<ConversionResponseDto>(
     { url: `/api/converter/ssp/convert`, method: 'POST', params, signal },
     options,
   );
@@ -459,7 +394,7 @@ export const convertFile = (
   options?: SecondParameter<typeof axiosInstance>,
   signal?: AbortSignal,
 ) => {
-  return axiosInstance<ApiResponseDtoConversionResponseDto>(
+  return axiosInstance<ConversionResponseDto>(
     {
       url: `/api/converter/convert`,
       method: 'POST',
@@ -546,7 +481,7 @@ export const useConvertFile = <TError = unknown, TContext = unknown>(
  * @summary Stažení validační zprávy.
  */
 export const downloadDetailedValidationReportCSV = (
-  detailedReportCsvRequestDto: DetailedReportCsvRequestDto,
+  downloadDetailedValidationReportCSVBody: DownloadDetailedValidationReportCSVBody,
   params?: DownloadDetailedValidationReportCSVParams,
   options?: SecondParameter<typeof axiosInstance>,
   signal?: AbortSignal,
@@ -556,7 +491,7 @@ export const downloadDetailedValidationReportCSV = (
       url: `/api/converter/convert/detailed-report/csv`,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      data: detailedReportCsvRequestDto,
+      data: downloadDetailedValidationReportCSVBody,
       params,
       signal,
     },
@@ -572,7 +507,7 @@ export const getDownloadDetailedValidationReportCSVMutationOptions = <
     Awaited<ReturnType<typeof downloadDetailedValidationReportCSV>>,
     TError,
     {
-      data: DetailedReportCsvRequestDto;
+      data: DownloadDetailedValidationReportCSVBody;
       params?: DownloadDetailedValidationReportCSVParams;
     },
     TContext
@@ -582,7 +517,7 @@ export const getDownloadDetailedValidationReportCSVMutationOptions = <
   Awaited<ReturnType<typeof downloadDetailedValidationReportCSV>>,
   TError,
   {
-    data: DetailedReportCsvRequestDto;
+    data: DownloadDetailedValidationReportCSVBody;
     params?: DownloadDetailedValidationReportCSVParams;
   },
   TContext
@@ -599,7 +534,7 @@ export const getDownloadDetailedValidationReportCSVMutationOptions = <
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof downloadDetailedValidationReportCSV>>,
     {
-      data: DetailedReportCsvRequestDto;
+      data: DownloadDetailedValidationReportCSVBody;
       params?: DownloadDetailedValidationReportCSVParams;
     }
   > = (props) => {
@@ -615,7 +550,7 @@ export type DownloadDetailedValidationReportCSVMutationResult = NonNullable<
   Awaited<ReturnType<typeof downloadDetailedValidationReportCSV>>
 >;
 export type DownloadDetailedValidationReportCSVMutationBody =
-  DetailedReportCsvRequestDto;
+  DownloadDetailedValidationReportCSVBody;
 export type DownloadDetailedValidationReportCSVMutationError = unknown;
 
 /**
@@ -630,7 +565,7 @@ export const useDownloadDetailedValidationReportCSV = <
       Awaited<ReturnType<typeof downloadDetailedValidationReportCSV>>,
       TError,
       {
-        data: DetailedReportCsvRequestDto;
+        data: DownloadDetailedValidationReportCSVBody;
         params?: DownloadDetailedValidationReportCSVParams;
       },
       TContext
@@ -642,7 +577,7 @@ export const useDownloadDetailedValidationReportCSV = <
   Awaited<ReturnType<typeof downloadDetailedValidationReportCSV>>,
   TError,
   {
-    data: DetailedReportCsvRequestDto;
+    data: DownloadDetailedValidationReportCSVBody;
     params?: DownloadDetailedValidationReportCSVParams;
   },
   TContext

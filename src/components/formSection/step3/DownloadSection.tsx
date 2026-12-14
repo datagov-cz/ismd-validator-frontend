@@ -1,6 +1,5 @@
 import { useTranslations } from 'next-intl';
 
-import { useDownloadDetailedValidationReportCSV } from '@/api/generated';
 import { DictProcessInfoStatusType } from '@/lib/appTypes';
 import { OUTPUT_FORMAT } from '@/lib/constants';
 import { getDownloadSectionTranslationKey } from '@/lib/contentUtils';
@@ -29,9 +28,6 @@ export const DownloadSection = ({ status }: Props) => {
   const conversionResponse = useFormStore((state) => state.conversionResponse);
   const url = useFormStore((state) => state.url);
   const dictionaryName = useFormStore((state) => state.dictionaryName);
-
-  const downloadDetailedValidationReportMutation =
-    useDownloadDetailedValidationReportCSV();
 
   const dictionaryFileExtension =
     OUTPUT_FORMAT === 'json' ? 'jsonld' : OUTPUT_FORMAT;
@@ -81,7 +77,6 @@ export const DownloadSection = ({ status }: Props) => {
 
     handleReportDownload({
       data: conversionResponse.validationReport,
-      mutation: downloadDetailedValidationReportMutation,
       filename: dictionaryName + '-report.csv',
       mimeType: 'text/csv',
     });
@@ -114,7 +109,6 @@ export const DownloadSection = ({ status }: Props) => {
         govButton={{
           text: t(`${basePath}.Row2.ButtonText`),
           type: isSuccessWarning ? 'outlined' : undefined,
-          disabled: downloadDetailedValidationReportMutation.isPending,
         }}
         onClick={handleValidationReportDownload}
       />

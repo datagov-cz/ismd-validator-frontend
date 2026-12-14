@@ -1,6 +1,29 @@
 import axios from 'axios';
 
-import { ConformanceIssueDto } from '@/api/generated';
+import type { ConversionResponseDto } from '@/api/generated';
+
+export const CONFORMANCE_ISSUE_KIND = {
+  VALUE_DROPPED: 'VALUE_DROPPED',
+  CONCEPT_EXCLUDED: 'CONCEPT_EXCLUDED',
+  REFERENCE_REMOVED: 'REFERENCE_REMOVED',
+  EXTERNAL_CONCEPT: 'EXTERNAL_CONCEPT',
+  VOCABULARY_INVALID: 'VOCABULARY_INVALID',
+} as const;
+
+export type ConformanceIssueKind =
+  (typeof CONFORMANCE_ISSUE_KIND)[keyof typeof CONFORMANCE_ISSUE_KIND];
+
+export interface ConformanceIssueDto {
+  kind?: ConformanceIssueKind;
+  conceptIri?: string;
+  location?: string;
+  message?: string;
+}
+
+export interface ConversionResponseWithConformanceIssues
+  extends ConversionResponseDto {
+  conformanceIssues?: ConformanceIssueDto[];
+}
 
 export interface OfnConformanceFailure {
   errorCode: string;
