@@ -4,20 +4,17 @@ import { useMutation } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
 import { useTranslations } from 'next-intl';
 
-import { ConversionResponseDto } from '@/api/generated';
 import { axiosInstance } from '@/axios-instance';
 import { OUTPUT_FORMAT } from '@/lib/constants';
 import { getFileNameFromUrl } from '@/lib/downloadUtils';
-import {
-  getOfnConformanceFailure,
-  OfnConformanceFailure,
-} from '@/lib/ofnConformance';
+import type { ConversionResultDto, OfnConformanceFailure } from '@/lib/ofnConformance';
+import { getOfnConformanceFailure } from '@/lib/ofnConformance';
 import { useFormStore } from '@/store/formStore';
 
 import { ErrorInfobar } from './ErrorInfobar';
 import { WarningInfobar } from './WarningInfobar';
 
-type ConversionApiError = AxiosError<ConversionResponseDto>;
+type ConversionApiError = AxiosError<ConversionResultDto>;
 type ConversionRequest = {
   endpoint: '/api/converter/convert' | '/api/converter/ssp/convert';
   formData: FormData;
@@ -51,12 +48,12 @@ export const Step2 = () => {
   const setShowWarningBar = useFormStore((state) => state.setShowWarningBar);
 
   const convertMutation = useMutation<
-    ConversionResponseDto,
+    ConversionResultDto,
     ConversionApiError,
     ConversionRequest
   >({
     mutationFn: ({ endpoint, formData }) =>
-      axiosInstance<ConversionResponseDto>({
+      axiosInstance<ConversionResultDto>({
         url: endpoint,
         method: 'POST',
         data: formData,
@@ -86,7 +83,7 @@ export const Step2 = () => {
       });
     };
 
-    const onSuccess = (response: ConversionResponseDto) => {
+    const onSuccess = (response: ConversionResultDto) => {
       const hasConversionData = Boolean(
         response.output ||
           response.validationResults ||

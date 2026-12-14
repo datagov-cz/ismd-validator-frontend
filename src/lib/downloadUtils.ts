@@ -192,7 +192,7 @@ export const handleReportDownload = ({
   if (!data) return;
 
   handleDownload({
-    data: createDetailedValidationReportCsv(data),
+    data: `\uFEFF${createDetailedValidationReportCsv(data)}`,
     filename,
     mimeType,
   });

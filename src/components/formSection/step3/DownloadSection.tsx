@@ -78,7 +78,7 @@ export const DownloadSection = ({ status }: Props) => {
     handleReportDownload({
       data: conversionResponse.validationReport,
       filename: dictionaryName + '-report.csv',
-      mimeType: 'text/csv',
+      mimeType: 'text/csv;charset=utf-8',
     });
   };
 
