@@ -97,7 +97,7 @@ export const FileForm = () => {
       resetAfterPick
       displayAttachments={false}
       attachments={attachments}
-      accept=".xlsx,.xml,.ttl,.json-ld"
+      accept=".xlsx,.xml,.xmi,.ttl,.json-ld"
     >
       <span>{t('Placeholder')}</span>
       <GovButton
