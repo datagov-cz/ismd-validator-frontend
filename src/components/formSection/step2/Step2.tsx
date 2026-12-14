@@ -7,20 +7,14 @@ import { useTranslations } from 'next-intl';
 import { axiosInstance } from '@/axios-instance';
 import { OUTPUT_FORMAT } from '@/lib/constants';
 import { getFileNameFromUrl } from '@/lib/downloadUtils';
-import {
-  ConversionResultDto,
-  getOfnConformanceFailure,
-  OfnConformanceFailure,
-} from '@/lib/ofnConformance';
+import type { ConversionResultDto, OfnConformanceFailure } from '@/lib/ofnConformance';
+import { getOfnConformanceFailure } from '@/lib/ofnConformance';
 import { useFormStore } from '@/store/formStore';
 
 import { ErrorInfobar } from './ErrorInfobar';
 import { WarningInfobar } from './WarningInfobar';
 
-type ConversionApiError = AxiosError<{
-  message?: string;
-  errorMessage?: string;
-}>;
+type ConversionApiError = AxiosError<ConversionResultDto>;
 type ConversionRequest = {
   endpoint: '/api/converter/convert' | '/api/converter/ssp/convert';
   formData: FormData;
@@ -78,7 +72,6 @@ export const Step2 = () => {
       const conformanceFailure = getOfnConformanceFailure(error);
       const errorMessage =
         conformanceFailure?.message ||
-        error.response?.data?.message ||
         error.response?.data?.errorMessage ||
         t('ConversionUknownError');
       console.error('Error converting file:', errorMessage);
@@ -90,27 +83,42 @@ export const Step2 = () => {
       });
     };
 
-    const onSuccess = (data: ConversionResultDto) => {
-      const allValidationsInformative =
-        data.validationResults?.severityGroups?.find(
-          (group) => group.severity?.toLowerCase() !== 'informace',
-        );
-      const ontologyNames = data.validationReport?.ontology?.name;
-      const ontologyName =
-        ontologyNames?.cs ||
-        ontologyNames?.en ||
-        Object.values(ontologyNames ?? {}).find(Boolean);
+    const onSuccess = (response: ConversionResultDto) => {
+      const hasConversionData = Boolean(
+        response.output ||
+          response.validationResults ||
+          response.validationReport ||
+          response.ontologyData,
+      );
 
-      if (ontologyName) {
-        setDictionaryName(ontologyName);
+      if (hasConversionData) {
+        const allValidationsInformative =
+          response.validationResults?.severityGroups?.find(
+            (group) => group.severity?.toLowerCase() !== 'informace',
+          );
+        const ontologyNames = response.validationReport?.ontology?.name;
+        const ontologyName =
+          ontologyNames?.cs ||
+          ontologyNames?.en ||
+          Object.values(ontologyNames ?? {}).find(Boolean);
+
+        if (ontologyName) {
+          setDictionaryName(ontologyName);
+        }
+
+        setDictionaryStatus({
+          status: allValidationsInformative ? 'Warning' : 'Success',
+          message: 'File converted successfully',
+        });
+        setConversionResponse(response);
+        hasValidatedRef.current = true;
+      } else {
+        const errorMessage =
+          response.errorMessage || t('ConversionUknownError');
+        console.error('Unexpected conversion response', response);
+        setConversionError(errorMessage);
+        setDictionaryStatus({ status: 'Error', message: errorMessage });
       }
-
-      setDictionaryStatus({
-        status: allValidationsInformative ? 'Warning' : 'Success',
-        message: 'File converted successfully',
-      });
-      setConversionResponse(data);
-      hasValidatedRef.current = true;
     };
 
     const commonParams = {
