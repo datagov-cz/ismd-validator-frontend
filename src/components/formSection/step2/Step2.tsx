@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
 import { useTranslations } from 'next-intl';
 
+import type { ApiResponseDtoConversionResponseDto } from '@/api/generated';
 import { axiosInstance } from '@/axios-instance';
 import { OUTPUT_FORMAT } from '@/lib/constants';
 import { getFileNameFromUrl } from '@/lib/downloadUtils';
@@ -14,7 +15,7 @@ import { useFormStore } from '@/store/formStore';
 import { ErrorInfobar } from './ErrorInfobar';
 import { WarningInfobar } from './WarningInfobar';
 
-type ConversionApiError = AxiosError<ConversionResultDto>;
+type ConversionApiError = AxiosError<ApiResponseDtoConversionResponseDto>;
 type ConversionRequest = {
   endpoint: '/api/converter/convert' | '/api/converter/ssp/convert';
   formData: FormData;
@@ -48,12 +49,12 @@ export const Step2 = () => {
   const setShowWarningBar = useFormStore((state) => state.setShowWarningBar);
 
   const convertMutation = useMutation<
-    ConversionResultDto,
+    ApiResponseDtoConversionResponseDto,
     ConversionApiError,
     ConversionRequest
   >({
     mutationFn: ({ endpoint, formData }) =>
-      axiosInstance<ConversionResultDto>({
+      axiosInstance<ApiResponseDtoConversionResponseDto>({
         url: endpoint,
         method: 'POST',
         data: formData,
@@ -72,7 +73,7 @@ export const Step2 = () => {
       const conformanceFailure = getOfnConformanceFailure(error);
       const errorMessage =
         conformanceFailure?.message ||
-        error.response?.data?.errorMessage ||
+        error.response?.data?.message ||
         t('ConversionUknownError');
       console.error('Error converting file:', errorMessage);
       setOfnFailure(conformanceFailure);
@@ -83,15 +84,10 @@ export const Step2 = () => {
       });
     };
 
-    const onSuccess = (response: ConversionResultDto) => {
-      const hasConversionData = Boolean(
-        response.output ||
-          response.validationResults ||
-          response.validationReport ||
-          response.ontologyData,
-      );
+    const onSuccess = (body: ApiResponseDtoConversionResponseDto) => {
+      const response: ConversionResultDto | undefined = body.data;
 
-      if (hasConversionData) {
+      if (response) {
         const allValidationsInformative =
           response.validationResults?.severityGroups?.find(
             (group) => group.severity?.toLowerCase() !== 'informace',
@@ -113,9 +109,8 @@ export const Step2 = () => {
         setConversionResponse(response);
         hasValidatedRef.current = true;
       } else {
-        const errorMessage =
-          response.errorMessage || t('ConversionUknownError');
-        console.error('Unexpected conversion response', response);
+        const errorMessage = body.message || t('ConversionUknownError');
+        console.error('Unexpected conversion response', body);
         setConversionError(errorMessage);
         setDictionaryStatus({ status: 'Error', message: errorMessage });
       }
