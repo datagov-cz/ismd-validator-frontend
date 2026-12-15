@@ -1,7 +1,4 @@
-import {
-  DetailedValidationReportDto,
-  useDownloadDetailedValidationReportCSV,
-} from '@/api/generated';
+import type { DetailedValidationReportDto } from '@/api/generated';
 
 export interface DownloadItemRowProps {
   data: string | null;
@@ -105,28 +102,98 @@ export const prepareDictionaryData = (
 
 interface HandleReportDownloadParams {
   data?: DetailedValidationReportDto;
-  mutation: ReturnType<typeof useDownloadDetailedValidationReportCSV>;
   filename: string;
   mimeType: string;
 }
 
+const normalizeCsvCell = (value?: string): string => {
+  const normalized = (value ?? '').normalize('NFC').trim();
+  const safeValue =
+    normalized && /^[=+\-@\t\r]/.test(normalized)
+      ? `'${normalized}`
+      : normalized;
+
+  return /[",\r\n]/.test(safeValue)
+    ? `"${safeValue.replace(/"/g, '""')}"`
+    : safeValue;
+};
+
+const getConceptName = (conceptIri: string): string => {
+  const splitIndex = Math.max(
+    conceptIri.lastIndexOf('/'),
+    conceptIri.lastIndexOf('#'),
+  );
+  return splitIndex >= 0 && splitIndex < conceptIri.length - 1
+    ? conceptIri.substring(splitIndex + 1)
+    : conceptIri;
+};
+
+export const createDetailedValidationReportCsv = (
+  report: DetailedValidationReportDto,
+): string => {
+  const rows: Array<Array<string | undefined>> = [
+    [
+      'Concept_IRI',
+      'Concept_Name',
+      'Rule_IRI',
+      'Rule_Name',
+      'Rule_Description',
+      'Severity',
+      'Level',
+      'Violation_Message',
+      'Violating_Value',
+    ],
+  ];
+
+  Object.entries(report.validation ?? {}).forEach(
+    ([conceptIri, conceptValidation]) => {
+      const violations = Object.entries(conceptValidation?.violations ?? {});
+      if (violations.length === 0) {
+        rows.push([
+          conceptIri,
+          getConceptName(conceptIri),
+          '',
+          '',
+          '',
+          '',
+          '',
+          'No violations found',
+          '',
+        ]);
+        return;
+      }
+
+      violations.forEach(([ruleIri, violation]) => {
+        rows.push([
+          conceptIri,
+          getConceptName(conceptIri),
+          ruleIri,
+          violation?.name,
+          violation?.description,
+          violation?.severity,
+          violation?.level,
+          violation?.description,
+          violation?.value,
+        ]);
+      });
+    },
+  );
+
+  return rows
+    .map((row) => row.map(normalizeCsvCell).join(','))
+    .join('\n');
+};
+
 export const handleReportDownload = ({
   data,
-  mutation,
   filename,
   mimeType,
 }: HandleReportDownloadParams) => {
   if (!data) return;
 
-  mutation.mutate(
-    { data: { detailedReport: data }, params: { filename } },
-    {
-      onSuccess: (downloaded) => {
-        handleDownload({ data: downloaded, filename, mimeType });
-      },
-      onError: (error) => {
-        console.error(`Error downloading ${filename}:`, error);
-      },
-    },
-  );
+  handleDownload({
+    data: `\uFEFF${createDetailedValidationReportCsv(data)}`,
+    filename,
+    mimeType,
+  });
 };

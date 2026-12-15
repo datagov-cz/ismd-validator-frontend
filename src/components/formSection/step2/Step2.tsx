@@ -4,14 +4,12 @@ import { useMutation } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
 import { useTranslations } from 'next-intl';
 
-import { ApiResponseDtoConversionResponseDto } from '@/api/generated';
+import type { ApiResponseDtoConversionResponseDto } from '@/api/generated';
 import { axiosInstance } from '@/axios-instance';
 import { OUTPUT_FORMAT } from '@/lib/constants';
 import { getFileNameFromUrl } from '@/lib/downloadUtils';
-import {
-  getOfnConformanceFailure,
-  OfnConformanceFailure,
-} from '@/lib/ofnConformance';
+import type { ConversionResultDto, OfnConformanceFailure } from '@/lib/ofnConformance';
+import { getOfnConformanceFailure } from '@/lib/ofnConformance';
 import { useFormStore } from '@/store/formStore';
 
 import { ErrorInfobar } from './ErrorInfobar';
@@ -86,15 +84,15 @@ export const Step2 = () => {
       });
     };
 
-    const onSuccess = (response: ApiResponseDtoConversionResponseDto) => {
-      const data = response.data;
+    const onSuccess = (body: ApiResponseDtoConversionResponseDto) => {
+      const response: ConversionResultDto | undefined = body.data;
 
-      if (data) {
+      if (response) {
         const allValidationsInformative =
-          data.validationResults?.severityGroups?.find(
+          response.validationResults?.severityGroups?.find(
             (group) => group.severity?.toLowerCase() !== 'informace',
           );
-        const ontologyNames = data.validationReport?.ontology?.name;
+        const ontologyNames = response.validationReport?.ontology?.name;
         const ontologyName =
           ontologyNames?.cs ||
           ontologyNames?.en ||
@@ -106,13 +104,13 @@ export const Step2 = () => {
 
         setDictionaryStatus({
           status: allValidationsInformative ? 'Warning' : 'Success',
-          message: response.message || 'File converted successfully',
+          message: 'File converted successfully',
         });
-        setConversionResponse(data);
+        setConversionResponse(response);
         hasValidatedRef.current = true;
       } else {
-        const errorMessage = response.message || t('ConversionUknownError');
-        console.error('Unexpected conversion response', response);
+        const errorMessage = body.message || t('ConversionUknownError');
+        console.error('Unexpected conversion response', body);
         setConversionError(errorMessage);
         setDictionaryStatus({ status: 'Error', message: errorMessage });
       }

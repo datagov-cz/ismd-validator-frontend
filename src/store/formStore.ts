@@ -1,8 +1,8 @@
 /* eslint-disable no-unused-vars */
 import { create } from 'zustand';
 
-import { ConversionResponseDto } from '@/api/generated';
 import { ConversionType, SSPDictionaryType, StatusType } from '@/lib/appTypes';
+import { ConversionResultDto } from '@/lib/ofnConformance';
 
 type FormStoreType = {
   files: File[];
@@ -10,7 +10,7 @@ type FormStoreType = {
   urlError?: string;
   fileError?: string;
   dictionaryStatus: StatusType | null;
-  conversionResponse: ConversionResponseDto | null;
+  conversionResponse: ConversionResultDto | null;
   sspDictionary: SSPDictionaryType | null;
   typeOfConversion: ConversionType;
   dictionaryName: string | null;
@@ -22,7 +22,7 @@ type FormStoreActions = {
   removeFile: (file: File) => void;
   setUrl: (url?: string) => void;
   setUrlError: (error?: string) => void;
-  setConversionResponse: (response: ConversionResponseDto) => void;
+  setConversionResponse: (response: ConversionResultDto) => void;
   setDictionaryStatus: (status: StatusType | null) => void;
   setSspDictionary: (sspDictionary: SSPDictionaryType | null) => void;
   setTypeOfConversion: (type: ConversionType) => void;

@@ -120,26 +120,26 @@ export const Footer = ({ isGated = false }: Props) => {
         </div>
         <div className="space-y-4">
           <h6 className="text-lg font-medium">{t('ThanksSection.Title')}</h6>
-          <p className="text-sm">{t('ThanksSection.Text')}</p>
-          <ul className="flex gap-y-4 gap-x-6 flex-wrap pl-0! pt-4">
+          <p className="text-sm!">{t('ThanksSection.Text')}</p>
+          <ul className="flex gap-y-4 gap-x-6 flex-wrap pl-0! pt-4 items-center">
+            <li className="before:content-none!">
+              <GovIcon name="logo-dia" />
+            </li>
             <li className="before:content-none!">
               <GovIcon name="logo-eu" />
             </li>
             <li className="before:content-none!">
               <GovIcon name="logo-npo" />
             </li>
-            <li className="before:content-none!">
-              <GovIcon name="logo-dia" />
-            </li>
           </ul>
         </div>
         <div className="space-y-4">
           <hr className="!border-t-footer-separator" />
-          <div className="flex justify-between flex-wrap gap-y-4 gap-x-8 text-secondary text-xs">
-            <p>{t('FooterCopySection.Copyright')}</p>
+          <div className="flex justify-between flex-wrap gap-y-4 gap-x-8 text-secondary">
+            <p className="text-xs!">{t('FooterCopySection.Copyright')}</p>
             <div className="flex gap-x-3">
-              <p>{t('FooterCopySection.Version')}</p>|
-              <p>{t('FooterCopySection.DesignSystem')}</p>
+              <p className="text-xs!">{t('FooterCopySection.Version')}</p>|
+              <p className="text-xs!">{t('FooterCopySection.DesignSystem')}</p>
             </div>
           </div>
         </div>

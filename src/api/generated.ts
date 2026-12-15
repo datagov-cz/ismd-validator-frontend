@@ -18,6 +18,21 @@ export interface ValidationRequestDto {
   iri?: string;
 }
 
+export type GlobalValidationSummaryStatus =
+  (typeof GlobalValidationSummaryStatus)[keyof typeof GlobalValidationSummaryStatus];
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const GlobalValidationSummaryStatus = {
+  OK: 'OK',
+  SKIPPED: 'SKIPPED',
+  UNAVAILABLE: 'UNAVAILABLE',
+} as const;
+
+export interface GlobalValidationSummary {
+  status?: GlobalValidationSummaryStatus;
+  message?: string;
+}
+
 export interface NkdResource {
   iri?: string;
   prefLabel?: string;
@@ -27,6 +42,7 @@ export interface ValidationReportDto {
   results?: ValidationResult[];
   timestamp?: string;
   ontologyIri?: string;
+  globalValidation?: GlobalValidationSummary;
   id?: number;
 }
 
@@ -48,9 +64,9 @@ export interface ValidationResult {
   resultPathUri?: string;
   value?: string;
   nkdResource?: NkdResource;
+  info?: boolean;
   focusNodeName?: string;
   warning?: boolean;
-  info?: boolean;
   error?: boolean;
 }
 
@@ -65,6 +81,9 @@ export const ApiResponseDtoConversionResponseDtoErrorCode = {
   REQUEST_VALIDATION_FAILED: 'REQUEST_VALIDATION_FAILED',
   INVALID_ARGUMENT: 'INVALID_ARGUMENT',
   UNSUPPORTED_MEDIA_TYPE: 'UNSUPPORTED_MEDIA_TYPE',
+  NOT_FOUND: 'NOT_FOUND',
+  METHOD_NOT_ALLOWED: 'METHOD_NOT_ALLOWED',
+  NOT_ACCEPTABLE: 'NOT_ACCEPTABLE',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
   IO_ERROR: 'IO_ERROR',
   UPLOAD_FILE_MISSING: 'UPLOAD_FILE_MISSING',
@@ -74,15 +93,21 @@ export const ApiResponseDtoConversionResponseDtoErrorCode = {
   UPLOAD_FILE_INVALID: 'UPLOAD_FILE_INVALID',
   UPLOAD_DATA_EMPTY: 'UPLOAD_DATA_EMPTY',
   UPLOAD_URL_REJECTED: 'UPLOAD_URL_REJECTED',
+  UPLOAD_CONVERSION_DISABLED: 'UPLOAD_CONVERSION_DISABLED',
   UNSUPPORTED_FORMAT: 'UNSUPPORTED_FORMAT',
   RDF_FORMAT_INVALID: 'RDF_FORMAT_INVALID',
   FILE_PARSE_FAILED: 'FILE_PARSE_FAILED',
   EXCEL_READ_FAILED: 'EXCEL_READ_FAILED',
   VOCABULARY_NAME_MISSING: 'VOCABULARY_NAME_MISSING',
+  VOCABULARY_DUPLICATE_CONCEPT_NAMES: 'VOCABULARY_DUPLICATE_CONCEPT_NAMES',
   VOCABULARY_OFN_NONCONFORMANT: 'VOCABULARY_OFN_NONCONFORMANT',
   CONVERSION_FAILED: 'CONVERSION_FAILED',
   EXPORT_FAILED: 'EXPORT_FAILED',
+  SPARQL_ENDPOINT_UNAVAILABLE: 'SPARQL_ENDPOINT_UNAVAILABLE',
   VALIDATION_FAILED: 'VALIDATION_FAILED',
+  VALIDATION_BUSY: 'VALIDATION_BUSY',
+  VALIDATION_TIMEOUT: 'VALIDATION_TIMEOUT',
+  VALIDATION_ENGINE_FAILED: 'VALIDATION_ENGINE_FAILED',
   VALIDATION_REPORT_HAS_ERRORS: 'VALIDATION_REPORT_HAS_ERRORS',
   VALIDATION_CONFIGURATION_ERROR: 'VALIDATION_CONFIGURATION_ERROR',
 } as const;
@@ -164,6 +189,7 @@ export interface SeverityGroupDto {
 
 export interface ValidationResultsDto {
   severityGroups?: SeverityGroupDto[];
+  globalValidation?: GlobalValidationSummary;
 }
 
 export interface DetailedReportCsvRequestDto {
@@ -172,6 +198,10 @@ export interface DetailedReportCsvRequestDto {
 
 export type ValidateRdfBody = {
   file: Blob;
+};
+
+export type ConvertForUploadBody = {
+  file?: Blob;
 };
 
 export type ConvertSSPFromIRIParams = {
@@ -361,6 +391,96 @@ export const useValidateRdf = <TError = unknown, TContext = unknown>(
   TContext
 > => {
   const mutationOptions = getValidateRdfMutationOptions(options);
+
+  return useMutation(mutationOptions, queryClient);
+};
+
+/**
+ * Převede sešit Excel, export z Archi nebo z Enterprise Architect do Turtle dle OFN Slovníky. Nespouští SHACL ani kontroly proti NKD a vrací výstup i pro slovník s chybami; převod odmítne jen soubor, který nelze převést. Přijímá jen jeden soubor, ne URL.
+ * @summary Převod slovníku ze souboru do Turtle pro nahrání do nástroje ISMD, bez validace.
+ */
+export const convertForUpload = (
+  convertForUploadBody: ConvertForUploadBody,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<ApiResponseDtoConversionResponseDto>(
+    {
+      url: `/api/converter/upload-conversion`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: convertForUploadBody,
+      signal,
+    },
+    options,
+  );
+};
+
+export const getConvertForUploadMutationOptions = <
+  TError = unknown,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof convertForUpload>>,
+    TError,
+    { data: ConvertForUploadBody },
+    TContext
+  >;
+  request?: SecondParameter<typeof axiosInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof convertForUpload>>,
+  TError,
+  { data: ConvertForUploadBody },
+  TContext
+> => {
+  const mutationKey = ['convertForUpload'];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof convertForUpload>>,
+    { data: ConvertForUploadBody }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return convertForUpload(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ConvertForUploadMutationResult = NonNullable<
+  Awaited<ReturnType<typeof convertForUpload>>
+>;
+export type ConvertForUploadMutationBody = ConvertForUploadBody;
+export type ConvertForUploadMutationError = unknown;
+
+/**
+ * @summary Převod slovníku ze souboru do Turtle pro nahrání do nástroje ISMD, bez validace.
+ */
+export const useConvertForUpload = <TError = unknown, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof convertForUpload>>,
+      TError,
+      { data: ConvertForUploadBody },
+      TContext
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof convertForUpload>>,
+  TError,
+  { data: ConvertForUploadBody },
+  TContext
+> => {
+  const mutationOptions = getConvertForUploadMutationOptions(options);
 
   return useMutation(mutationOptions, queryClient);
 };
