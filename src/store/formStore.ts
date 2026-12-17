@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import { create } from 'zustand';
 
 import { ConversionType, SSPDictionaryType, StatusType } from '@/lib/appTypes';

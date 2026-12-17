@@ -30,7 +30,6 @@ type SSPDictionaryStoreType = {
 };
 
 type SSPDictionaryStoreActions = {
-  // eslint-disable-next-line no-unused-vars
   setDictionaries: (_dictionaries: DictionaryResponse[]) => void;
 };
 

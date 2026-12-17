@@ -4,18 +4,21 @@ import { useMutation } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
 import { useTranslations } from 'next-intl';
 
-import type { ApiResponseDtoConversionResponseDto } from '@/api/generated';
+import type { ConversionResponseDto } from '@/api/generated';
 import { axiosInstance } from '@/axios-instance';
 import { OUTPUT_FORMAT } from '@/lib/constants';
 import { getFileNameFromUrl } from '@/lib/downloadUtils';
-import type { ConversionResultDto, OfnConformanceFailure } from '@/lib/ofnConformance';
+import type {
+  ConversionResultDto,
+  OfnConformanceFailure,
+} from '@/lib/ofnConformance';
 import { getOfnConformanceFailure } from '@/lib/ofnConformance';
 import { useFormStore } from '@/store/formStore';
 
 import { ErrorInfobar } from './ErrorInfobar';
 import { WarningInfobar } from './WarningInfobar';
 
-type ConversionApiError = AxiosError<ApiResponseDtoConversionResponseDto>;
+type ConversionApiError = AxiosError<ConversionResponseDto>;
 type ConversionRequest = {
   endpoint: '/api/converter/convert' | '/api/converter/ssp/convert';
   formData: FormData;
@@ -49,12 +52,12 @@ export const Step2 = () => {
   const setShowWarningBar = useFormStore((state) => state.setShowWarningBar);
 
   const convertMutation = useMutation<
-    ApiResponseDtoConversionResponseDto,
+    ConversionResponseDto,
     ConversionApiError,
     ConversionRequest
   >({
     mutationFn: ({ endpoint, formData }) =>
-      axiosInstance<ApiResponseDtoConversionResponseDto>({
+      axiosInstance<ConversionResponseDto>({
         url: endpoint,
         method: 'POST',
         data: formData,
@@ -73,7 +76,7 @@ export const Step2 = () => {
       const conformanceFailure = getOfnConformanceFailure(error);
       const errorMessage =
         conformanceFailure?.message ||
-        error.response?.data?.message ||
+        error.response?.data?.errorMessage ||
         t('ConversionUknownError');
       console.error('Error converting file:', errorMessage);
       setOfnFailure(conformanceFailure);
@@ -84,8 +87,8 @@ export const Step2 = () => {
       });
     };
 
-    const onSuccess = (body: ApiResponseDtoConversionResponseDto) => {
-      const response: ConversionResultDto | undefined = body.data;
+    const onSuccess = (body: ConversionResponseDto) => {
+      const response: ConversionResultDto | undefined = body;
 
       if (response) {
         const allValidationsInformative =
@@ -109,7 +112,7 @@ export const Step2 = () => {
         setConversionResponse(response);
         hasValidatedRef.current = true;
       } else {
-        const errorMessage = body.message || t('ConversionUknownError');
+        const errorMessage = body.errorMessage || t('ConversionUknownError');
         console.error('Unexpected conversion response', body);
         setConversionError(errorMessage);
         setDictionaryStatus({ status: 'Error', message: errorMessage });
@@ -159,14 +162,24 @@ export const Step2 = () => {
   };
 
   useEffect(() => {
-    if (formUrl || formFile || sspDictionary) {
+    return useFormStore.subscribe((state, previous) => {
+      const inputChanged =
+        state.url !== previous.url ||
+        state.files[0] !== previous.files[0] ||
+        state.sspDictionary !== previous.sspDictionary;
+      if (
+        !inputChanged ||
+        !(state.url || state.files[0] || state.sspDictionary)
+      ) {
+        return;
+      }
       setConversionError(undefined);
       setOfnFailure(undefined);
       if (hasValidatedRef.current) {
         setShowWarningBar(true);
       }
-    }
-  }, [formUrl, formFile, sspDictionary, setConversionError, setShowWarningBar]);
+    });
+  }, [setShowWarningBar]);
 
   const hasError = !!conversionError || !!fileError;
 
