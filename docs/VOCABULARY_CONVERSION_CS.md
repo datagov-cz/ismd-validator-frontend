@@ -12,8 +12,8 @@ Axios k cestám v tabulce přidá předponu `/validujeme/api/backend`.
 
 | Zdroj | Pole formuláře | Cesta pro POST | Jak se vstup zpracuje |
 | --- | --- | --- | --- |
-| Soubor | `file` | `/api/converter/convert` | Jeden soubor do 10 MiB. Výběr přijímá přípony `.xlsx`, `.xml`, `.xmi`, `.ttl` a `.json-ld`. |
-| URL | `fileUrl` | `/api/converter/convert` | Formulář ověří syntaxi adresy. Obsah stáhne backend. |
+| Soubor | `file` | `/api/converter/convert` | Jeden soubor do 10 MiB. Výběr přijímá přípony `.xlsx`, `.xml`, `.xmi` a `.ttl`. Soubor jiného typu nebo nad limit zablokuje tlačítko převodu. |
+| URL | `fileUrl` | `/api/converter/convert` | Formulář ověří syntaxi adresy. Backend stahuje jen ze zdrojů uvedených v `CONVERSION_URL_ALLOWED_SOURCES`. Ve výchozím stavu je seznam prázdný a backend vrátí `UPLOAD_URL_REJECTED`. |
 | Sémantický slovník pojmů (SSP) | `iri` | `/api/converter/ssp/convert` | Uživatel vybírá podle českého názvu. Formulář odešle IRI slovníku. |
 
 Seznam slovníků SSP načítá prohlížeč při otevření stránky přímo z veřejné služby.
@@ -35,13 +35,14 @@ curl -sS -F 'file=@slovnik.ttl' -F 'output=json' -F 'includeDetailedReport=true'
 | --- | --- | --- |
 | Úspěch | Výsledek bez skupin zjištění nebo jen se závažností `Informace` | Výsledek a nabídku ke stažení |
 | Varování | Alespoň jedna skupina má jinou závažnost než `Informace`. Velikost písmen nerozhoduje. | Počty, popis a závažnost zjištění. Dostupnost souborů závisí na obsahu odpovědi. |
-| Chyba | Požadavek selhal nebo chybí data převodu | Chybovou zprávu ve druhém kroku. Panel s výsledkem se skryje. |
+| Chyba | Požadavek selhal, odpověď má `success: false` nebo chybí `data` | Chybovou zprávu ve druhém kroku. Panel s výsledkem se skryje. |
 
 Při úspěšném převodu může backend vrátit `conformanceIssues`. Rozbalovací seznam ukáže hodnoty nebo pojmy,
 které převodník vynechal kvůli požadavkům otevřené formální normy (OFN).
 Pokud nesoulad s OFN převod zastaví, [zpracování chyby](../src/lib/ofnConformance.ts) rozpozná kód
 `VOCABULARY_OFN_NONCONFORMANT` a pole `message`, `data.vocabularyIri` a `data.issues`.
 Seznam problémů se zobrazí přímo u chyby.
+Odmítnutí s kódem `VOCABULARY_DUPLICATE_CONCEPT_NAMES` nese `data.duplicates`. Sdílené názvy uvádí už zpráva backendu.
 
 ## 3. Stažení souborů
 
@@ -56,6 +57,6 @@ z podrobného výpisu, poté anglický a nakonec jiný dostupný název. Pokud n
 
 [Generátor CSV](../src/lib/downloadUtils.ts) zapíše jeden řádek pro každé porušení pravidla a jeden řádek pro pojem bez porušení.
 Ošetří speciální znaky a před hodnoty podobné vzorcům vloží apostrof. Bez podrobného výpisu CSV nevznikne.
-Pokud chybí `output` a zdrojem byla URL, prohlížeč se pokusí stáhnout původní soubor přímo. To vyžaduje podporu CORS na zdrojovém serveru.
+Vstup v Turtle backend pouze kontroluje a `output` nevrací. Stažení slovníku je pak neaktivní a formulář vysvětlí proč. Výpis z kontroly lze stáhnout dál.
 
 Po změně vstupu se zobrazí upozornění. Předchozí výsledek zůstane viditelný, dokud další převod nezmění stav.

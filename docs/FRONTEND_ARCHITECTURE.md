@@ -49,9 +49,10 @@ The [icon adapter](../src/components/shared/GovIcon.tsx) fetches SVG files under
 
 Keep the [generated types](../src/api/generated.ts), the Axios mutator and the wizard aligned.
 Use [the regeneration procedure](LOCAL_DEVELOPMENT_SETUP.md#api-client) after backend changes.
-Inspect the response envelope as well as the conversion fields. A backend returning
-`{ "success": true, "data": { ... } }` requires the handler to extract `data` before storing the result.
-A client expecting the fields directly can report a failed conversion even after HTTP 200.
+The backend wraps every response in `{ data, message, success, errorCode }`. Step2 stores `data` from a
+successful response. On an error it shows `message`, and for `VOCABULARY_OFN_NONCONFORMANT` and
+`VOCABULARY_DUPLICATE_CONCEPT_NAMES` also the details in `data`. Orval does not generate the error bodies,
+so check the handler against the backend's `GlobalExceptionHandler` after it changes.
 
 ## Observability
 

@@ -18,6 +18,25 @@ export interface ValidationRequestDto {
   iri?: string;
 }
 
+export type GlobalValidationSummaryStatus =
+  (typeof GlobalValidationSummaryStatus)[keyof typeof GlobalValidationSummaryStatus];
+
+export const GlobalValidationSummaryStatus = {
+  OK: 'OK',
+  SKIPPED: 'SKIPPED',
+  UNAVAILABLE: 'UNAVAILABLE',
+} as const;
+
+export interface GlobalValidationSummary {
+  status?: GlobalValidationSummaryStatus;
+  message?: string;
+}
+
+export interface NkdResource {
+  iri?: string;
+  prefLabel?: string;
+}
+
 export type ValidationResultSeverity =
   (typeof ValidationResultSeverity)[keyof typeof ValidationResultSeverity];
 
@@ -34,6 +53,7 @@ export interface ValidationResult {
   focusNodeUri?: string;
   resultPathUri?: string;
   value?: string;
+  nkdResource?: NkdResource;
   focusNodeName?: string;
   warning?: boolean;
   info?: boolean;
@@ -44,7 +64,69 @@ export interface ValidationReportDto {
   results?: ValidationResult[];
   timestamp?: string;
   ontologyIri?: string;
+  globalValidation?: GlobalValidationSummary;
   id?: number;
+}
+
+export type ApiResponseDtoConversionResponseDtoErrorCode =
+  (typeof ApiResponseDtoConversionResponseDtoErrorCode)[keyof typeof ApiResponseDtoConversionResponseDtoErrorCode];
+
+export const ApiResponseDtoConversionResponseDtoErrorCode = {
+  MALFORMED_REQUEST: 'MALFORMED_REQUEST',
+  MISSING_PARAMETER: 'MISSING_PARAMETER',
+  INVALID_PARAMETER: 'INVALID_PARAMETER',
+  REQUEST_VALIDATION_FAILED: 'REQUEST_VALIDATION_FAILED',
+  INVALID_ARGUMENT: 'INVALID_ARGUMENT',
+  UNSUPPORTED_MEDIA_TYPE: 'UNSUPPORTED_MEDIA_TYPE',
+  NOT_FOUND: 'NOT_FOUND',
+  METHOD_NOT_ALLOWED: 'METHOD_NOT_ALLOWED',
+  NOT_ACCEPTABLE: 'NOT_ACCEPTABLE',
+  INTERNAL_ERROR: 'INTERNAL_ERROR',
+  IO_ERROR: 'IO_ERROR',
+  UPLOAD_FILE_MISSING: 'UPLOAD_FILE_MISSING',
+  UPLOAD_FILE_TOO_LARGE: 'UPLOAD_FILE_TOO_LARGE',
+  UPLOAD_SOURCE_AMBIGUOUS: 'UPLOAD_SOURCE_AMBIGUOUS',
+  UPLOAD_MULTIPLE_FILES: 'UPLOAD_MULTIPLE_FILES',
+  UPLOAD_FILE_INVALID: 'UPLOAD_FILE_INVALID',
+  UPLOAD_DATA_EMPTY: 'UPLOAD_DATA_EMPTY',
+  UPLOAD_URL_REJECTED: 'UPLOAD_URL_REJECTED',
+  UPLOAD_CONVERSION_DISABLED: 'UPLOAD_CONVERSION_DISABLED',
+  UNSUPPORTED_FORMAT: 'UNSUPPORTED_FORMAT',
+  RDF_FORMAT_INVALID: 'RDF_FORMAT_INVALID',
+  FILE_PARSE_FAILED: 'FILE_PARSE_FAILED',
+  EXCEL_READ_FAILED: 'EXCEL_READ_FAILED',
+  VOCABULARY_NAME_MISSING: 'VOCABULARY_NAME_MISSING',
+  VOCABULARY_DUPLICATE_CONCEPT_NAMES: 'VOCABULARY_DUPLICATE_CONCEPT_NAMES',
+  VOCABULARY_OFN_NONCONFORMANT: 'VOCABULARY_OFN_NONCONFORMANT',
+  CONVERSION_FAILED: 'CONVERSION_FAILED',
+  EXPORT_FAILED: 'EXPORT_FAILED',
+  SPARQL_ENDPOINT_UNAVAILABLE: 'SPARQL_ENDPOINT_UNAVAILABLE',
+  VALIDATION_FAILED: 'VALIDATION_FAILED',
+  VALIDATION_BUSY: 'VALIDATION_BUSY',
+  VALIDATION_TIMEOUT: 'VALIDATION_TIMEOUT',
+  VALIDATION_ENGINE_FAILED: 'VALIDATION_ENGINE_FAILED',
+  VALIDATION_REPORT_HAS_ERRORS: 'VALIDATION_REPORT_HAS_ERRORS',
+  VALIDATION_CONFIGURATION_ERROR: 'VALIDATION_CONFIGURATION_ERROR',
+} as const;
+
+export interface SeverityGroupDto {
+  severity?: string;
+  count?: number;
+  description?: string;
+}
+
+export interface ValidationResultsDto {
+  severityGroups?: SeverityGroupDto[];
+  globalValidation?: GlobalValidationSummary;
+}
+
+export type OntologyInfoDtoName = { [key: string]: string };
+
+export type OntologyInfoDtoDescription = { [key: string]: string };
+
+export interface OntologyInfoDto {
+  name?: OntologyInfoDtoName;
+  description?: OntologyInfoDtoDescription;
 }
 
 export interface RuleViolationDto {
@@ -64,25 +146,6 @@ export interface ConceptValidationDto {
   violations?: ConceptValidationDtoViolations;
 }
 
-export interface SeverityGroupDto {
-  severity?: string;
-  count?: number;
-  description?: string;
-}
-
-export interface ValidationResultsDto {
-  severityGroups?: SeverityGroupDto[];
-}
-
-export type OntologyInfoDtoName = { [key: string]: string };
-
-export type OntologyInfoDtoDescription = { [key: string]: string };
-
-export interface OntologyInfoDto {
-  name?: OntologyInfoDtoName;
-  description?: OntologyInfoDtoDescription;
-}
-
 export type DetailedValidationReportDtoValidation = {
   [key: string]: ConceptValidationDto;
 };
@@ -92,16 +155,49 @@ export interface DetailedValidationReportDto {
   validation?: DetailedValidationReportDtoValidation;
 }
 
+export type ConformanceIssueKind =
+  (typeof ConformanceIssueKind)[keyof typeof ConformanceIssueKind];
+
+export const ConformanceIssueKind = {
+  VALUE_DROPPED: 'VALUE_DROPPED',
+  CONCEPT_EXCLUDED: 'CONCEPT_EXCLUDED',
+  REFERENCE_REMOVED: 'REFERENCE_REMOVED',
+  EXTERNAL_CONCEPT: 'EXTERNAL_CONCEPT',
+  VOCABULARY_INVALID: 'VOCABULARY_INVALID',
+} as const;
+
+export interface ConformanceIssueDto {
+  kind?: ConformanceIssueKind;
+  conceptIri?: string;
+  location?: string;
+  message?: string;
+}
+
 export interface ConversionResponseDto {
   output?: string;
-  errorMessage?: string;
   validationResults?: ValidationResultsDto;
   validationReport?: DetailedValidationReportDto;
   ontologyData?: string;
+  conformanceIssues?: ConformanceIssueDto[];
+}
+
+export interface ApiResponseDtoConversionResponseDto {
+  data?: ConversionResponseDto;
+  message?: string;
+  success?: boolean;
+  errorCode?: ApiResponseDtoConversionResponseDtoErrorCode;
+}
+
+export interface DetailedReportCsvRequestDto {
+  detailedReport?: DetailedValidationReportDto;
 }
 
 export type ValidateRdfBody = {
   file: Blob | File;
+};
+
+export type ConvertForUploadBody = {
+  file?: Blob;
 };
 
 export type ConvertSSPFromIRIParams = {
@@ -122,10 +218,6 @@ export type ConvertFileBody = {
 
 export type DownloadDetailedValidationReportCSVParams = {
   filename?: string;
-};
-
-export type DownloadDetailedValidationReportCSVBody = {
-  detailedReport: DetailedValidationReportDto;
 };
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
@@ -311,6 +403,99 @@ export const useValidateRdf = <TError = unknown, TContext = unknown>(
 };
 
 /**
+ * Převede sešit Excel, export z Archi nebo z Enterprise Architect do Turtle dle OFN Slovníky. Nespouští SHACL ani kontroly proti NKD a vrací výstup i pro slovník s chybami; převod odmítne jen soubor, který nelze převést. Přijímá jen jeden soubor, ne URL.
+ * @summary Převod slovníku ze souboru do Turtle pro nahrání do nástroje ISMD, bez validace.
+ */
+export const convertForUpload = (
+  convertForUploadBody?: ConvertForUploadBody,
+  options?: SecondParameter<typeof axiosInstance>,
+  signal?: AbortSignal,
+) => {
+  return axiosInstance<ApiResponseDtoConversionResponseDto>(
+    {
+      url: `/api/converter/upload-conversion`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: convertForUploadBody,
+      signal,
+    },
+    options,
+  );
+};
+
+export const getConvertForUploadMutationKey = () =>
+  ['convertForUpload'] as const;
+
+export const getConvertForUploadMutationOptions = <
+  TError = unknown,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof convertForUpload>>,
+    TError,
+    ConvertForUploadMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof axiosInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof convertForUpload>>,
+  TError,
+  ConvertForUploadMutationVariables,
+  TContext
+> => {
+  const mutationKey = getConvertForUploadMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof convertForUpload>>,
+    ConvertForUploadMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return convertForUpload(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ConvertForUploadMutationResult = NonNullable<
+  Awaited<ReturnType<typeof convertForUpload>>
+>;
+export type ConvertForUploadMutationBody = ConvertForUploadBody | undefined;
+export type ConvertForUploadMutationError = unknown;
+export type ConvertForUploadMutationVariables = { data?: ConvertForUploadBody };
+
+/**
+ * Převede sešit Excel, export z Archi nebo z Enterprise Architect do Turtle dle OFN Slovníky. Nespouští SHACL ani kontroly proti NKD a vrací výstup i pro slovník s chybami; převod odmítne jen soubor, který nelze převést. Přijímá jen jeden soubor, ne URL.
+ * @summary Převod slovníku ze souboru do Turtle pro nahrání do nástroje ISMD, bez validace.
+ */
+export const useConvertForUpload = <TError = unknown, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof convertForUpload>>,
+      TError,
+      ConvertForUploadMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof axiosInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof convertForUpload>>,
+  TError,
+  ConvertForUploadMutationVariables,
+  TContext
+> => {
+  return useMutation(getConvertForUploadMutationOptions(options), queryClient);
+};
+
+/**
  * Konverze slovníku vyhledaného přes SPARQL do formátu dle OFN a jeho export dle parametrů. Podporuje vyhedávání dle IRI. Formát výstupu konverze podporuje json-ld a ttl. Podporuje validaci dle SHACL. Podporuje generaci výpisu z validace.
  * @summary Konverze slovníku vyhledaného dle IRI do formátu dle OFN a jeho export dle parametrů.
  */
@@ -319,7 +504,7 @@ export const convertSSPFromIRI = (
   options?: SecondParameter<typeof axiosInstance>,
   signal?: AbortSignal,
 ) => {
-  return axiosInstance<ConversionResponseDto>(
+  return axiosInstance<ApiResponseDtoConversionResponseDto>(
     { url: `/api/converter/ssp/convert`, method: 'POST', params, signal },
     options,
   );
@@ -409,7 +594,7 @@ export const convertFile = (
   options?: SecondParameter<typeof axiosInstance>,
   signal?: AbortSignal,
 ) => {
-  return axiosInstance<ConversionResponseDto>(
+  return axiosInstance<ApiResponseDtoConversionResponseDto>(
     {
       url: `/api/converter/convert`,
       method: 'POST',
@@ -501,7 +686,7 @@ export const useConvertFile = <TError = unknown, TContext = unknown>(
  * @summary Stažení validační zprávy.
  */
 export const downloadDetailedValidationReportCSV = (
-  downloadDetailedValidationReportCSVBody?: DownloadDetailedValidationReportCSVBody,
+  detailedReportCsvRequestDto: DetailedReportCsvRequestDto,
   params?: DownloadDetailedValidationReportCSVParams,
   options?: SecondParameter<typeof axiosInstance>,
   signal?: AbortSignal,
@@ -511,7 +696,7 @@ export const downloadDetailedValidationReportCSV = (
       url: `/api/converter/convert/detailed-report/csv`,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      data: downloadDetailedValidationReportCSVBody,
+      data: detailedReportCsvRequestDto,
       params,
       signal,
     },
@@ -564,10 +749,10 @@ export type DownloadDetailedValidationReportCSVMutationResult = NonNullable<
   Awaited<ReturnType<typeof downloadDetailedValidationReportCSV>>
 >;
 export type DownloadDetailedValidationReportCSVMutationBody =
-  DownloadDetailedValidationReportCSVBody | undefined;
+  DetailedReportCsvRequestDto;
 export type DownloadDetailedValidationReportCSVMutationError = unknown;
 export type DownloadDetailedValidationReportCSVMutationVariables = {
-  data?: DownloadDetailedValidationReportCSVBody;
+  data: DetailedReportCsvRequestDto;
   params?: DownloadDetailedValidationReportCSVParams;
 };
 

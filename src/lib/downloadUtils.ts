@@ -32,37 +32,6 @@ export const handleDownload = ({
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
-export const fetchFileFromUrl = async (url: string): Promise<string | null> => {
-  try {
-    const response = await fetch(url);
-    if (!response.ok)
-      throw new Error(`Failed to fetch file: ${response.statusText}`);
-    return await response.text();
-  } catch (error) {
-    console.error('Error fetching file from URL:', error);
-    return null;
-  }
-};
-
-export const getFileExtension = (url: string): string => {
-  try {
-    const pathname = new URL(url).pathname;
-    const lastSegment = pathname.split('/').pop() || '';
-
-    const dotIndex = lastSegment.lastIndexOf('.');
-    if (dotIndex === -1) {
-      return '';
-    }
-
-    const extension = lastSegment.substring(dotIndex + 1);
-
-    return extension;
-  } catch (error) {
-    console.error('Invalid URL:', error);
-    return '';
-  }
-};
-
 export const getFileNameFromUrl = (url: string): string => {
   const encodedFilename = url.substring(url.lastIndexOf('/') + 1);
   const decodedFilename = decodeURIComponent(encodedFilename);
@@ -179,9 +148,7 @@ export const createDetailedValidationReportCsv = (
     },
   );
 
-  return rows
-    .map((row) => row.map(normalizeCsvCell).join(','))
-    .join('\n');
+  return rows.map((row) => row.map(normalizeCsvCell).join(',')).join('\n');
 };
 
 export const handleReportDownload = ({

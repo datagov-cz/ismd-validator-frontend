@@ -12,8 +12,8 @@ The following paths are relative to the Axios prefix `/validujeme/api/backend`.
 
 | Source | Multipart field | POST path | Input handling |
 | --- | --- | --- | --- |
-| File | `file` | `/api/converter/convert` | Single file, 10 MiB. The picker accepts `.xlsx`, `.xml`, `.xmi`, `.ttl` and `.json-ld`. |
-| URL | `fileUrl` | `/api/converter/convert` | The form checks URL syntax. The backend retrieves the remote content. |
+| File | `file` | `/api/converter/convert` | Single file, 10 MiB. The picker accepts `.xlsx`, `.xml`, `.xmi` and `.ttl`. A file of another type or over the limit disables the convert button. |
+| URL | `fileUrl` | `/api/converter/convert` | The form checks URL syntax. The backend downloads only from sources listed in its `CONVERSION_URL_ALLOWED_SOURCES`. The list is empty by default, which returns `UPLOAD_URL_REJECTED`. |
 | SSP dictionary | `iri` | `/api/converter/ssp/convert` | The selector shows the Czech label and sends the selected vocabulary IRI. |
 
 The browser queries the public SSP endpoint directly on page load. An empty list can indicate a failed SPARQL request
@@ -35,11 +35,12 @@ curl -sS -F 'file=@vocabulary.ttl' -F 'output=json' -F 'includeDetailedReport=tr
 | --- | --- | --- |
 | Success | Conversion data with no severity groups or only `Informace` | Show the result and download controls |
 | Warning | At least one group with a severity other than `Informace`, ignoring case | Show counts, descriptions and severities. Inspect which downloads the backend supplied. |
-| Error | Failed request or missing conversion data | Display the error in step 2 and hide the result panel |
+| Error | Failed request, `success: false` or missing `data` | Display the backend `message` in step 2 and hide the result panel |
 
 A successful conversion may carry `conformanceIssues`. The result accordion explains which values or concepts the converter omitted.
 A blocked conversion can return `VOCABULARY_OFN_NONCONFORMANT` with `message`, `data.vocabularyIri` and `data.issues`.
 [The OFN parser](../src/lib/ofnConformance.ts) recognizes this shape and the error panel lists the issues.
+A refusal with `VOCABULARY_DUPLICATE_CONCEPT_NAMES` carries `data.duplicates`. The backend message names each shared name.
 
 ## 3. Download the result
 
@@ -54,6 +55,6 @@ preferring Czech, then English, then another available language. Without a name 
 
 The [CSV builder](../src/lib/downloadUtils.ts) writes one row per rule violation and one row for a concept without violations.
 It quotes special characters and prefixes formula-like cells with an apostrophe. A missing report produces no CSV.
-When `output` is absent, only URL input has a fallback. The browser tries to fetch the original URL directly, subject to CORS.
+The backend only validates Turtle input and returns no `output`. The vocabulary download is then disabled with an explanation. The report download remains available.
 
 Changing the input after a completed conversion shows a warning. The previous result remains visible until another submission changes the status.

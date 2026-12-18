@@ -4,7 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
 import { useTranslations } from 'next-intl';
 
-import type { ConversionResponseDto } from '@/api/generated';
+import type { ApiResponseDtoConversionResponseDto } from '@/api/generated';
 import { axiosInstance } from '@/axios-instance';
 import { OUTPUT_FORMAT } from '@/lib/constants';
 import { getFileNameFromUrl } from '@/lib/downloadUtils';
@@ -12,17 +12,24 @@ import type {
   ConversionResultDto,
   OfnConformanceFailure,
 } from '@/lib/ofnConformance';
-import { getOfnConformanceFailure } from '@/lib/ofnConformance';
+import { getOfnConformanceFailure, isRecord } from '@/lib/ofnConformance';
 import { useFormStore } from '@/store/formStore';
 
 import { ErrorInfobar } from './ErrorInfobar';
 import { WarningInfobar } from './WarningInfobar';
 
-type ConversionApiError = AxiosError<ConversionResponseDto>;
+type ConversionEnvelope = ApiResponseDtoConversionResponseDto;
+type ConversionApiError = AxiosError<unknown>;
 type ConversionRequest = {
   endpoint: '/api/converter/convert' | '/api/converter/ssp/convert';
   formData: FormData;
 };
+
+/** The backend's own message from an error envelope; it already names any duplicate concepts. */
+const getBackendErrorMessage = (body: unknown): string | undefined =>
+  isRecord(body) && typeof body.message === 'string' && body.message
+    ? body.message
+    : undefined;
 
 export const Step2 = () => {
   const t = useTranslations('Home.FormSection.Step2');
@@ -52,12 +59,12 @@ export const Step2 = () => {
   const setShowWarningBar = useFormStore((state) => state.setShowWarningBar);
 
   const convertMutation = useMutation<
-    ConversionResponseDto,
+    ConversionEnvelope,
     ConversionApiError,
     ConversionRequest
   >({
     mutationFn: ({ endpoint, formData }) =>
-      axiosInstance<ConversionResponseDto>({
+      axiosInstance<ConversionEnvelope>({
         url: endpoint,
         method: 'POST',
         data: formData,
@@ -72,27 +79,32 @@ export const Step2 = () => {
     const includeDetailedReport =
       process.env.NEXT_PUBLIC_INCLUDE_DETAILED_REPORT === 'true';
 
+    const showError = (errorMessage: string) => {
+      setConversionError(errorMessage);
+      setDictionaryStatus({ status: 'Error', message: errorMessage });
+    };
+
     const onError = (error: ConversionApiError) => {
       const conformanceFailure = getOfnConformanceFailure(error);
       const errorMessage =
         conformanceFailure?.message ||
-        error.response?.data?.errorMessage ||
+        getBackendErrorMessage(error.response?.data) ||
         t('ConversionUknownError');
       console.error('Error converting file:', errorMessage);
       setOfnFailure(conformanceFailure);
-      setConversionError(errorMessage);
-      setDictionaryStatus({
-        status: 'Error',
-        message: errorMessage,
-      });
+      showError(errorMessage);
     };
 
-    const onSuccess = (body: ConversionResponseDto) => {
-      const response: ConversionResultDto | undefined = body;
+    // A 2xx body is the backend envelope; anything else (e.g. an HTML page) is not a result.
+    const onSuccess = (body: ConversionEnvelope) => {
+      const response: ConversionResultDto | undefined =
+        isRecord(body) && body.success !== false
+          ? (body as ConversionEnvelope).data
+          : undefined;
 
       if (response) {
-        const allValidationsInformative =
-          response.validationResults?.severityGroups?.find(
+        const hasNonInformativeGroup =
+          response.validationResults?.severityGroups?.some(
             (group) => group.severity?.toLowerCase() !== 'informace',
           );
         const ontologyNames = response.validationReport?.ontology?.name;
@@ -106,16 +118,16 @@ export const Step2 = () => {
         }
 
         setDictionaryStatus({
-          status: allValidationsInformative ? 'Warning' : 'Success',
+          status: hasNonInformativeGroup ? 'Warning' : 'Success',
           message: 'File converted successfully',
         });
         setConversionResponse(response);
         hasValidatedRef.current = true;
       } else {
-        const errorMessage = body.errorMessage || t('ConversionUknownError');
+        const errorMessage =
+          getBackendErrorMessage(body) || t('ConversionUknownError');
         console.error('Unexpected conversion response', body);
-        setConversionError(errorMessage);
-        setDictionaryStatus({ status: 'Error', message: errorMessage });
+        showError(errorMessage);
       }
     };
 
