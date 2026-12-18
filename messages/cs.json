@@ -125,6 +125,7 @@
             "AffectedConceptUnitMultiple": "pojmů"
           },
           "DownloadSection": {
+            "NoOutputTitle": "Vstup ve formátu Turtle se pouze kontroluje, převedený slovník se z něj nevytváří. Stáhnout můžete výpis z kontroly.",
             "Success-Warning": {
               "Row1": {
                 "Title": "Pro další využití si slovník stáhněte do Vašeho zařízení.",

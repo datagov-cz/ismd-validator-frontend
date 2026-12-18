@@ -4,8 +4,6 @@ import { DictProcessInfoStatusType } from '@/lib/appTypes';
 import { OUTPUT_FORMAT } from '@/lib/constants';
 import { getDownloadSectionTranslationKey } from '@/lib/contentUtils';
 import {
-  fetchFileFromUrl,
-  getFileExtension,
   getMimeType,
   handleDownload,
   handleReportDownload,
@@ -26,7 +24,6 @@ export const DownloadSection = ({ status }: Props) => {
   const basePath = `Home.FormSection.Step3.Dialog.DownloadSection.${sectionKey}`;
 
   const conversionResponse = useFormStore((state) => state.conversionResponse);
-  const url = useFormStore((state) => state.url);
   const dictionaryName = useFormStore((state) => state.dictionaryName);
 
   const dictionaryFileExtension =
@@ -34,40 +31,18 @@ export const DownloadSection = ({ status }: Props) => {
   const dictionaryFilename = `${dictionaryName}.${dictionaryFileExtension}`;
 
   const isSuccessWarning = sectionKey === 'Success-Warning';
+  // The backend only validates Turtle input and returns no converted vocabulary for it.
+  const output = conversionResponse?.output;
+  const isOutputMissing = isSuccessWarning && !output;
 
-  const handleDictDownload = async () => {
-    if (conversionResponse?.output) {
-      const dictionaryData = prepareDictionaryData(
-        conversionResponse.output,
-        OUTPUT_FORMAT,
-      );
-      if (dictionaryData) {
-        handleDownload({
-          data: dictionaryData,
-          filename: dictionaryFilename,
-          mimeType: getMimeType(dictionaryFileExtension),
-        });
-      }
-      return;
-    }
-
-    if (conversionResponse) {
-      console.error(
-        'Conversion response does not contain downloadable output',
-        conversionResponse,
-      );
-    }
-
-    if (url) {
-      const extension = getFileExtension(url);
-
-      const data = await fetchFileFromUrl(url);
-      if (!data) return;
-
+  const handleDictDownload = () => {
+    if (!output) return;
+    const dictionaryData = prepareDictionaryData(output, OUTPUT_FORMAT);
+    if (dictionaryData) {
       handleDownload({
-        data,
-        filename: `${dictionaryName}.${extension}`,
-        mimeType: getMimeType(extension),
+        data: dictionaryData,
+        filename: dictionaryFilename,
+        mimeType: getMimeType(dictionaryFileExtension),
       });
     }
   };
@@ -85,7 +60,11 @@ export const DownloadSection = ({ status }: Props) => {
   return (
     <section className="space-y-6">
       <DownloadItemRow
-        title={t(`${basePath}.Row1.Title`)}
+        title={
+          isOutputMissing
+            ? t('Home.FormSection.Step3.Dialog.DownloadSection.NoOutputTitle')
+            : t(`${basePath}.Row1.Title`)
+        }
         tooltips={[
           {
             title: t(`${basePath}.Row1.Tooltips.Title1`),
@@ -94,7 +73,7 @@ export const DownloadSection = ({ status }: Props) => {
         ]}
         govButton={{
           text: t(`${basePath}.Row1.ButtonText`),
-          disabled: !isSuccessWarning,
+          disabled: !isSuccessWarning || !output,
         }}
         onClick={handleDictDownload}
       />

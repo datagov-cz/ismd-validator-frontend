@@ -5,7 +5,7 @@ import {
   ReactNode,
   useContext,
   useEffect,
-  useState,
+  useSyncExternalStore,
 } from 'react';
 
 type Theme = 'light' | 'dark';
@@ -17,24 +17,30 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
+function subscribeToTheme(onChange: () => void) {
+  window.addEventListener('storage', onChange);
+  window.addEventListener('themechange', onChange);
+  return () => {
+    window.removeEventListener('storage', onChange);
+    window.removeEventListener('themechange', onChange);
+  };
+}
+
+function setTheme(theme: Theme) {
+  localStorage.setItem('theme', theme);
+  window.dispatchEvent(new Event('themechange'));
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>('light');
-  const [mounted, setMounted] = useState(false);
+  const theme = useSyncExternalStore<Theme>(
+    subscribeToTheme,
+    () => (localStorage.getItem('theme') === 'dark' ? 'dark' : 'light'),
+    () => 'light',
+  );
 
   useEffect(() => {
-    const stored = localStorage.getItem('theme') as Theme;
-    if (stored && (stored === 'light' || stored === 'dark')) {
-      setTheme(stored);
-    }
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (mounted) {
-      document.documentElement.setAttribute('data-theme', theme);
-      localStorage.setItem('theme', theme);
-    }
-  }, [theme, mounted]);
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
 
   return (
     <ThemeContext.Provider value={{ theme, setTheme }}>

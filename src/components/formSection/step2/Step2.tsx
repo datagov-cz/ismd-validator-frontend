@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { GovButton, GovWizardItem } from '@gov-design-system-ce/react';
 import { useMutation } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
@@ -8,18 +8,28 @@ import type { ApiResponseDtoConversionResponseDto } from '@/api/generated';
 import { axiosInstance } from '@/axios-instance';
 import { OUTPUT_FORMAT } from '@/lib/constants';
 import { getFileNameFromUrl } from '@/lib/downloadUtils';
-import type { ConversionResultDto, OfnConformanceFailure } from '@/lib/ofnConformance';
-import { getOfnConformanceFailure } from '@/lib/ofnConformance';
+import type {
+  ConversionResultDto,
+  OfnConformanceFailure,
+} from '@/lib/ofnConformance';
+import { getOfnConformanceFailure, isRecord } from '@/lib/ofnConformance';
 import { useFormStore } from '@/store/formStore';
 
 import { ErrorInfobar } from './ErrorInfobar';
 import { WarningInfobar } from './WarningInfobar';
 
-type ConversionApiError = AxiosError<ApiResponseDtoConversionResponseDto>;
+type ConversionEnvelope = ApiResponseDtoConversionResponseDto;
+type ConversionApiError = AxiosError<unknown>;
 type ConversionRequest = {
   endpoint: '/api/converter/convert' | '/api/converter/ssp/convert';
   formData: FormData;
 };
+
+/** The backend's own message from an error envelope; it already names any duplicate concepts. */
+const getBackendErrorMessage = (body: unknown): string | undefined =>
+  isRecord(body) && typeof body.message === 'string' && body.message
+    ? body.message
+    : undefined;
 
 export const Step2 = () => {
   const t = useTranslations('Home.FormSection.Step2');
@@ -35,7 +45,6 @@ export const Step2 = () => {
 
   const [conversionError, setConversionError] = useState<string>();
   const [ofnFailure, setOfnFailure] = useState<OfnConformanceFailure>();
-  const hasValidatedRef = useRef(false);
 
   const setDictionaryStatus = useFormStore(
     (state) => state.setDictionaryStatus,
@@ -49,12 +58,12 @@ export const Step2 = () => {
   const setShowWarningBar = useFormStore((state) => state.setShowWarningBar);
 
   const convertMutation = useMutation<
-    ApiResponseDtoConversionResponseDto,
+    ConversionEnvelope,
     ConversionApiError,
     ConversionRequest
   >({
     mutationFn: ({ endpoint, formData }) =>
-      axiosInstance<ApiResponseDtoConversionResponseDto>({
+      axiosInstance<ConversionEnvelope>({
         url: endpoint,
         method: 'POST',
         data: formData,
@@ -69,27 +78,32 @@ export const Step2 = () => {
     const includeDetailedReport =
       process.env.NEXT_PUBLIC_INCLUDE_DETAILED_REPORT === 'true';
 
+    const showError = (errorMessage: string) => {
+      setConversionError(errorMessage);
+      setDictionaryStatus({ status: 'Error', message: errorMessage });
+    };
+
     const onError = (error: ConversionApiError) => {
       const conformanceFailure = getOfnConformanceFailure(error);
       const errorMessage =
         conformanceFailure?.message ||
-        error.response?.data?.message ||
+        getBackendErrorMessage(error.response?.data) ||
         t('ConversionUknownError');
       console.error('Error converting file:', errorMessage);
       setOfnFailure(conformanceFailure);
-      setConversionError(errorMessage);
-      setDictionaryStatus({
-        status: 'Error',
-        message: errorMessage,
-      });
+      showError(errorMessage);
     };
 
-    const onSuccess = (body: ApiResponseDtoConversionResponseDto) => {
-      const response: ConversionResultDto | undefined = body.data;
+    // A 2xx body is the backend envelope; anything else (e.g. an HTML page) is not a result.
+    const onSuccess = (body: ConversionEnvelope) => {
+      const response: ConversionResultDto | undefined =
+        isRecord(body) && body.success !== false
+          ? (body as ConversionEnvelope).data
+          : undefined;
 
       if (response) {
-        const allValidationsInformative =
-          response.validationResults?.severityGroups?.find(
+        const hasNonInformativeGroup =
+          response.validationResults?.severityGroups?.some(
             (group) => group.severity?.toLowerCase() !== 'informace',
           );
         const ontologyNames = response.validationReport?.ontology?.name;
@@ -103,16 +117,15 @@ export const Step2 = () => {
         }
 
         setDictionaryStatus({
-          status: allValidationsInformative ? 'Warning' : 'Success',
+          status: hasNonInformativeGroup ? 'Warning' : 'Success',
           message: 'File converted successfully',
         });
         setConversionResponse(response);
-        hasValidatedRef.current = true;
       } else {
-        const errorMessage = body.message || t('ConversionUknownError');
+        const errorMessage =
+          getBackendErrorMessage(body) || t('ConversionUknownError');
         console.error('Unexpected conversion response', body);
-        setConversionError(errorMessage);
-        setDictionaryStatus({ status: 'Error', message: errorMessage });
+        showError(errorMessage);
       }
     };
 
@@ -159,14 +172,26 @@ export const Step2 = () => {
   };
 
   useEffect(() => {
-    if (formUrl || formFile || sspDictionary) {
+    return useFormStore.subscribe((state, previous) => {
+      const inputChanged =
+        state.url !== previous.url ||
+        state.files[0] !== previous.files[0] ||
+        state.sspDictionary !== previous.sspDictionary;
+      if (
+        !inputChanged ||
+        !(state.url || state.files[0] || state.sspDictionary)
+      ) {
+        return;
+      }
       setConversionError(undefined);
       setOfnFailure(undefined);
-      if (hasValidatedRef.current) {
+      // Warn only while step 3 shows a result that the next conversion would replace.
+      const status = state.dictionaryStatus?.status;
+      if (status && status !== 'Error') {
         setShowWarningBar(true);
       }
-    }
-  }, [formUrl, formFile, sspDictionary, setConversionError, setShowWarningBar]);
+    });
+  }, [setShowWarningBar]);
 
   const hasError = !!conversionError || !!fileError;
 

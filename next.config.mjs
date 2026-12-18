@@ -1,18 +1,24 @@
 import createNextIntlPlugin from 'next-intl/plugin';
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/validujeme';
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  basePath: process.env.NEXT_PUBLIC_BASE_PATH || '/validujeme',
+  basePath,
 
-  experimental: {
-    // Next 14: the instrumentation.ts hook is still experimental (stable/default
-    // in 15). Required for src/instrumentation.ts register() to run.
-    instrumentationHook: true,
-    // Keep the Azure Monitor OpenTelemetry distro out of the webpack bundle. Its
-    // auto-instrumentation hooks Node's module loader (require-in-the-middle),
-    // which only works when required from node_modules at runtime, not bundled.
-    // Next 14 name; promoted to top-level serverExternalPackages in 15.
-    serverComponentsExternalPackages: ['@azure/monitor-opentelemetry'],
+  // Azure Monitor hooks into Node's module loader at runtime.
+  serverExternalPackages: ['@azure/monitor-opentelemetry'],
+
+  async redirects() {
+    // GOV React components request their built-in icons from the origin root.
+    return [
+      {
+        source: '/assets/icons/:type/:name.svg',
+        destination: `${basePath}/assets/icons/:type/:name.svg`,
+        basePath: false,
+        permanent: false,
+      },
+    ];
   },
 
   async rewrites() {

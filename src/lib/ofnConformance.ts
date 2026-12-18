@@ -1,28 +1,14 @@
 import axios from 'axios';
 
-import type { ConversionResponseDto } from '@/api/generated';
+import type {
+  ConformanceIssueDto,
+  ConversionResponseDto,
+} from '@/api/generated';
 
-export const ConformanceIssueKind = {
-  VALUE_DROPPED: 'VALUE_DROPPED',
-  CONCEPT_EXCLUDED: 'CONCEPT_EXCLUDED',
-  REFERENCE_REMOVED: 'REFERENCE_REMOVED',
-  EXTERNAL_CONCEPT: 'EXTERNAL_CONCEPT',
-  VOCABULARY_INVALID: 'VOCABULARY_INVALID',
-} as const;
+export { ConformanceIssueKind } from '@/api/generated';
+export type { ConformanceIssueDto } from '@/api/generated';
 
-export type ConformanceIssueKindValue =
-  (typeof ConformanceIssueKind)[keyof typeof ConformanceIssueKind];
-
-export interface ConformanceIssueDto {
-  kind?: ConformanceIssueKindValue;
-  conceptIri?: string;
-  location?: string;
-  message?: string;
-}
-
-export type ConversionResultDto = ConversionResponseDto & {
-  conformanceIssues?: ConformanceIssueDto[];
-};
+export type ConversionResultDto = ConversionResponseDto;
 
 export interface OfnConformanceFailure {
   errorCode: string;
@@ -33,7 +19,7 @@ export interface OfnConformanceFailure {
   };
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
 export const getOfnConformanceFailure = (

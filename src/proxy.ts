@@ -19,7 +19,7 @@ function gatedRequestHeaders(request: NextRequest): Headers {
   return headers;
 }
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
   const bypassParam = searchParams.get(BYPASS_QUERY_PARAM);
   const previewSecret = getPreviewSecret();
@@ -97,7 +97,7 @@ export const config = {
     // be invisible at the canonical URL — especially when an upstream proxy
     // strips trailing slashes.
     '/',
-    // Skip Next.js internals, static assets, health endpoints, and API routes
+    // Skip Next.js internals, static assets, health and auth routes
     // (the readiness probe must keep working when the site is gated).
     '/((?!_next/static|_next/image|favicon.ico|assets/|api/health|api/auth).*)',
   ],

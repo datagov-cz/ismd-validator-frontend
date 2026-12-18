@@ -25,11 +25,25 @@ export const FileForm = () => {
   const files = useFormStore((state) => state.files);
   const addFile = useFormStore((state) => state.addFile);
   const removeFile = useFormStore((state) => state.removeFile);
+  const setFileError = useFormStore((state) => state.setFileError);
+
+  // The picker's own checks; the error in the store disables conversion in step 2.
+  const getFileError = (fileItem?: GovFormFileItem) => {
+    if (!fileItem) return undefined;
+    if (!fileItem.acceptValid) return t('UnsupportedFile');
+    if (!fileItem.sizeValid) {
+      return t('FileTooLarge', {
+        fileSize: formatFileSize(ALLOWED_FILE_SIZE),
+      });
+    }
+    return undefined;
+  };
 
   const handleFilesUpdated = (updatedFiles: GovFormFileItem[]) => {
     const nextFiles = updatedFiles.slice(-1);
 
     files.forEach(removeFile);
+    setFileError(getFileError(nextFiles[0]));
     if (nextFiles[0]) {
       addFile(nextFiles[0].file);
     }
@@ -97,7 +111,7 @@ export const FileForm = () => {
       resetAfterPick
       displayAttachments={false}
       attachments={attachments}
-      accept=".xlsx,.xml,.xmi,.ttl,.json-ld"
+      accept=".xlsx,.xml,.xmi,.ttl"
     >
       <span>{t('Placeholder')}</span>
       <GovButton
