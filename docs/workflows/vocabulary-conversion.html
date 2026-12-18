@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vocabulary conversion paths · ISMD Validator</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f8f9;
+      --ink: #18242c;
+      --line: #c9d5db;
+      --paper: white;
+      --accent: #09675e;
+      --tint: #e2f4ef;
+      --muted: #465e6a;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #11191e;
+        --ink: #dde6ea;
+        --line: #40545e;
+        --paper: #1a252c;
+        --accent: #76dbca;
+        --tint: #153b39;
+        --muted: #b0c5ce;
+      }
+    }
+    body { background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+    main { max-width: 1080px; margin: auto; padding: 32px 4vw; }
+    h1, h2 { line-height: 1.2; margin: 0 0 12px; }
+    h2 { font-size: 1.2rem; margin-top: 36px; }
+    p { max-width: 74ch; }
+    code { font-size: .9em; overflow-wrap: anywhere; }
+    figure { margin: 16px 0; }
+    .path { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 36px; margin-bottom: 12px; }
+    .path > div { background: var(--paper); border: 1px solid var(--line); padding: 16px; position: relative; }
+    .path > div + div::before { content: '→'; position: absolute; left: -28px; top: calc(50% - 16px); font-size: 22px; color: var(--muted); }
+    .path .server { background: var(--tint); border-color: var(--accent); color: var(--accent); }
+    strong { display: block; }
+    figcaption { font-size: .92rem; color: var(--muted); }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    @media (max-width: 760px) {
+      .path { grid-template-columns: 1fr; gap: 28px; margin-bottom: 24px; }
+      .path > div + div::before { content: '↓'; top: -32px; left: 50%; }
+      main { padding: 20px 2vw; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Vocabulary conversion paths</h1>
+    <p>Each submission sends a single multipart request. Follow the selected input to the validator backend, then use the response table to locate the corresponding UI.</p>
+    <h2>1. Choose a source</h2>
+    <figure>
+      <div class="path">
+        <div><strong>File or URL</strong>Local upload or a URL the backend can fetch</div>
+        <div><strong>Step2 · FormData</strong><code>file</code> or <code>fileUrl</code> plus the output settings</div>
+        <div class="server"><strong>Backend POST</strong><code>/api/converter/convert</code></div>
+      </div>
+      <div class="path">
+        <div><strong>SSP vocabulary</strong>Choose a Czech label from the SPARQL results</div>
+        <div><strong>Step2 · FormData</strong><code>iri</code> plus the output settings</div>
+        <div class="server"><strong>Backend POST</strong><code>/api/converter/ssp/convert</code></div>
+      </div>
+      <figcaption>Both paths include <code>output</code>. The optional detailed report flag adds <code>includeDetailedReport=true</code>.</figcaption>
+    </figure>
+    <h2>2. Trace the request</h2>
+    <figure>
+      <div class="path">
+        <div><strong>Browser · Axios</strong>Prefix the POST path with <code>/validujeme/api/backend</code></div>
+        <div class="server"><strong>Next.js · Route handler</strong>Replace the prefix with <code>BE_URL</code> and stream the multipart body</div>
+        <div class="server"><strong>Validator backend</strong>Convert and validate the vocabulary</div>
+      </div>
+      <figcaption>The response travels back through the same handler. The browser also queries SSP directly to populate the selector.</figcaption>
+    </figure>
+    <h2>3. Inspect the result</h2>
+    <table>
+      <thead><tr><th>Result</th><th>UI behavior</th></tr></thead>
+      <tbody>
+        <tr><th>Success</th><td>Step 3 shows the converted vocabulary and report controls. Each download requires the corresponding response data.</td></tr>
+        <tr><th>Warning</th><td>Step 3 shows the severity groups. Expand OFN issues to inspect any omissions.</td></tr>
+        <tr><th>Error</th><td>Step 2 shows the error and any blocking OFN issues. Step 3 hides the downloads.</td></tr>
+      </tbody>
+    </table>
+  </main>
+</body>
+</html>

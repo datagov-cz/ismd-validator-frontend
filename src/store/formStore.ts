@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import { create } from 'zustand';
 
 import { ConversionType, SSPDictionaryType, StatusType } from '@/lib/appTypes';
@@ -22,6 +21,7 @@ type FormStoreActions = {
   removeFile: (file: File) => void;
   setUrl: (url?: string) => void;
   setUrlError: (error?: string) => void;
+  setFileError: (error?: string) => void;
   setConversionResponse: (response: ConversionResultDto) => void;
   setDictionaryStatus: (status: StatusType | null) => void;
   setSspDictionary: (sspDictionary: SSPDictionaryType | null) => void;
@@ -50,6 +50,7 @@ export const useFormStore = create<FormStoreType & FormStoreActions>((set) => ({
     set((state) => ({ files: state.files.filter((f) => f !== file) })),
   setUrl: (url) => set({ url }),
   setUrlError: (urlError) => set({ urlError }),
+  setFileError: (fileError) => set({ fileError }),
   setConversionResponse: (data) => set({ conversionResponse: data }),
   setDictionaryStatus: (dictionaryStatus) => set({ dictionaryStatus }),
   setSspDictionary: (dictionary) => set({ sspDictionary: dictionary }),

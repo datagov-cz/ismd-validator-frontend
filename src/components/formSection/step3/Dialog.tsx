@@ -71,8 +71,8 @@ export const Dialog = ({
                   </th>
                 </tr>
                 {validationResults.severityGroups.map(
-                  ({ count, description, severity }) => (
-                    <tr key={Math.random()}>
+                  ({ count, description, severity }, index) => (
+                    <tr key={`${severity}-${description}-${index}`}>
                       <td>
                         {count}{' '}
                         {count && count > 1

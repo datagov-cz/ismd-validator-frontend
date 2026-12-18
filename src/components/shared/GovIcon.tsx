@@ -16,11 +16,15 @@ const getIconsPath = () => {
 };
 
 /**
- * GOV Design System 4.7.1 loads icons from `/assets/icons` and does not read
+ * GOV Design System 4.7.x loads icons from `/assets/icons` and does not read
  * GOV_DS_CONFIG. This adapter keeps icons working with the application's
  * `/validujeme` base path while preserving the public GovIcon API.
  */
-export const GovIcon = ({
+export const GovIcon = (props: GovIconProps) => (
+  <IconImage key={`${props.type}-${props.name}`} {...props} />
+);
+
+const IconImage = ({
   color,
   name,
   type = 'components',
@@ -33,7 +37,6 @@ export const GovIcon = ({
 
   useEffect(() => {
     const controller = new AbortController();
-    setHasError(false);
 
     if (!name) {
       if (spanRef.current) spanRef.current.innerHTML = '';

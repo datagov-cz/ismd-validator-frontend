@@ -1,5 +1,5 @@
 ### Build stage
-FROM node:24-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 
 # Set environment variable
@@ -7,7 +7,7 @@ ARG NODE_ENV=production
 
 # Copy package files
 COPY package.json package-lock.json* ./
-RUN npm ci
+RUN npm ci --include=dev
 
 # Copy the source code, excluding some things unnecessary for the build, see .dockerignore
 COPY . .
@@ -17,7 +17,7 @@ ENV NODE_ENV=${NODE_ENV}
 RUN npm run build
 
 ### Runtime stage
-FROM node:24-alpine AS runtime
+FROM node:26-alpine AS runtime
 WORKDIR /app
 
 # Set environment variables
