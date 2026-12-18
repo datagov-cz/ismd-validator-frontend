@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { GovButton, GovWizardItem } from '@gov-design-system-ce/react';
 import { useMutation } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
@@ -45,7 +45,6 @@ export const Step2 = () => {
 
   const [conversionError, setConversionError] = useState<string>();
   const [ofnFailure, setOfnFailure] = useState<OfnConformanceFailure>();
-  const hasValidatedRef = useRef(false);
 
   const setDictionaryStatus = useFormStore(
     (state) => state.setDictionaryStatus,
@@ -122,7 +121,6 @@ export const Step2 = () => {
           message: 'File converted successfully',
         });
         setConversionResponse(response);
-        hasValidatedRef.current = true;
       } else {
         const errorMessage =
           getBackendErrorMessage(body) || t('ConversionUknownError');
@@ -187,7 +185,9 @@ export const Step2 = () => {
       }
       setConversionError(undefined);
       setOfnFailure(undefined);
-      if (hasValidatedRef.current) {
+      // Warn only while step 3 shows a result that the next conversion would replace.
+      const status = state.dictionaryStatus?.status;
+      if (status && status !== 'Error') {
         setShowWarningBar(true);
       }
     });
