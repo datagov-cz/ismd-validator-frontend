@@ -35,6 +35,7 @@ export const SearchForm = () => {
           className="h-10 w-full rounded-lg"
           options={dictionariesMapped}
           placeholder={t('DictForm.SelectDictPlaceholder')}
+          noOptionsMessage={() => t('DictForm.SelectDictNoOptions')}
           onChange={handleSelectChange}
           styles={{
             control: (provided) => ({
