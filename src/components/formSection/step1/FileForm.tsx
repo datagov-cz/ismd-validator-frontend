@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   GovAttachments,
   GovButton,
@@ -11,6 +11,8 @@ import { useTranslations } from 'next-intl';
 import { GovIcon } from '@/components/shared/GovIcon';
 import { ALLOWED_FILE_SIZE } from '@/lib/constants';
 import { useFormStore } from '@/store/formStore';
+
+const ACCEPTED_FILE_TYPES = '.xlsx,.xml,.xmi,.ttl';
 
 const formatFileSize = (bytes: number) => {
   if (bytes < 1024) return `${bytes} B`;
@@ -26,6 +28,11 @@ export const FileForm = () => {
   const addFile = useFormStore((state) => state.addFile);
   const removeFile = useFormStore((state) => state.removeFile);
   const setFileError = useFormStore((state) => state.setFileError);
+
+  // GovFormFile checks `accept` only after the pick and does not set it on the native input.
+  const applyNativeAccept = useCallback((input: HTMLInputElement | null) => {
+    input?.setAttribute('accept', ACCEPTED_FILE_TYPES);
+  }, []);
 
   // The picker's own checks; the error in the store disables conversion in step 2.
   const getFileError = (fileItem?: GovFormFileItem) => {
@@ -103,6 +110,7 @@ export const FileForm = () => {
 
   return (
     <GovFormFile
+      ref={applyNativeAccept}
       expanded
       files={fileItems}
       onFilesUpdated={handleFilesUpdated}
@@ -111,7 +119,7 @@ export const FileForm = () => {
       resetAfterPick
       displayAttachments={false}
       attachments={attachments}
-      accept=".xlsx,.xml,.xmi,.ttl"
+      accept={ACCEPTED_FILE_TYPES}
     >
       <span>{t('Placeholder')}</span>
       <GovButton
